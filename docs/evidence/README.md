@@ -1,6 +1,6 @@
 # 审计证据包（Evidence Pack）
 
-> 用途：把一次「深检」的结果固化成文件，供投资人/客户/尽调方查看。
+> 用途：把一次「深检」的结果固化成文件，供外部审查/尽调方查看。
 > 生成方式：`powershell -ExecutionPolicy Bypass -File .\scripts\collect_evidence.ps1`
 > （Windows 自带 PowerShell 5.1，命令名是 `powershell`；`pwsh` 是另装的 PowerShell 7，不必装。）
 > 产物命名：`verify-<时间戳>.json/.txt`、`health-<时间戳>.json`、`manifest-<时间戳>.txt`
@@ -9,9 +9,9 @@
 
 | 文件 | 内容 | 给谁看 |
 |---|---|---|
-| `verify-<stamp>.json` | 结构化校验报告：事件总数、哈希链是否通过、吊销列表与链的比对结果、按动作统计的安全事件 | 会写代码的人 / 自动化 |
+| `verify-<stamp>.json` | 结构化校验报告：事件总数、哈希链是否通过、吊销列表与链的比对结果、按动作统计的安全事件 | / 自动化脚本 |
 | `verify-<stamp>.txt` | 同一份结果的中文可读版（含 `events=` / `chain=` 机器行） | 现场演示 |
-| `health-<stamp>.json` | `GET /api/v1/health?deep=1` 原始响应（含 `chain_verified` 与 `revocation_integrity`） | 想核对"服务自己怎么说的"的人 |
+| `health-<stamp>.json` | `GET /api/v1/health?deep=1` 原始响应（含 `chain_verified` 与 `revocation_integrity`） | 用于核对服务端返回的原始状态|
 | `manifest-<stamp>.txt` | 上述文件的 **SHA256** + 生成时间 + Go 版本 + git HEAD | **所有人** |
 
 ## 这份证据能证明什么
@@ -52,6 +52,6 @@ go run ./cmd/kernelctl -verify-only -json -data <他们自己那份 audit.db>
 
 ## 注意
 
-- 采集文件里含**本机绝对路径**（`data_path`）。对外发送前若需脱敏，手工把该字段替换掉，
+- 采集文件里含**本机绝对路径**（`data_path`）。对外分享前请务必进行脱敏处理。
   但**不要改动 `manifest` 之外的任何数值**——改了就不再是同一份证据。
-- 本目录默认**不纳入 git**（见 `.gitignore`）；证据随每次采集生成，不进版本库，避免被误认为"代码的一部分"。
+- 本目录默认**不纳入 git**（见 `.gitignore`）；证据随每次采集生成，不进版本库，避免被误认为"源码的一部分"。
