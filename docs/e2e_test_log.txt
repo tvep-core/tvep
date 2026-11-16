@@ -1,0 +1,720 @@
+TVEP 2.0 · kernelctl 端到端验证记录
+=====================================
+
+状态：**已通过（内部验证 · v4 完整原文）** —— 2026-11-05
+=====================================
+取代：v3（只有第 7 环节原文）；v1 内存版见附录 A
+范围声明：本记录证明「内核骨架能编译、能跑通、审计事件真实落盘、重启后哈希链仍自洽」。
+它**不证明**任何对外可交付能力——仓库仍无产品、无 SDK、无 Demo。
+
+一、环境
+--------------------
+- 执行日期：2026-11-05
+- 执行 Go 版本：**go1.27.3 windows/amd64**（`go version` 原文，2026-11-05）
+- 最低 Go 版本要求：1.25.0（go.mod 的 go 指令，被 bbolt v1.5.0 上调）
+- 操作系统：Windows（`go version` 输出为 windows/amd64）
+- 版本锚点：**tag `v0.1.0-alpha`**（2026-11-09 打，指向提交 f9e001b）
+  此前的记录基线：9e5f8a2（policy / settlement 单测）、5235eea（FAQ + 模块路径定稿 + metering/identity 单测）、78fe662（审计持久化 + 备份脚本）。
+  **引用本记录时以 tag 为准，不要再引用 commit 号**——合并、rebase 都会让 hash 失效，tag 不会。
+- 工作区：D:\微内核插件架构开源目录
+- 模块名：**gitee.com/shenzhen-renaijiao-network_0/tvep**（2026-11-05 定稿；此前曾为本地 `tvep`、`github.com/renaijiao/tvep`）
+  注：第四节 48～56 行的包路径为**改名前**的运行输出，按"终端原文不改写"原则保留原样；
+  改名后的重新验证见后续追加记录。
+- 审计存储：go.etcd.io/bbolt v1.5.0（`go list -m` 输出，2026-11-05）
+- 审计库路径：data/audit.db（已被 .gitignore 排除）
+- 运行轮次：**第 2 次**（启动时已有 7 条 = 第 1 次运行留下的，其终端原文未保存）
+
+二、执行命令
+--------------------
+  go vet ./...
+  go build ./...
+  go test -count=1 ./...
+  go build -o bin\kernelctl.exe ./cmd\kernelctl
+  go run ./cmd/kernelctl
+
+三、通过判定
+--------------------
+[x] 第 0～7 环节完整终端原文（见第四节）
+[x] 第 6 环节：本次新增 7 条，累计 14 条（启动已有 7 + 本次 7），哈希链校验通过
+[x] 第 7 环节：关闭存储后重新打开，事件数 14 = 14，哈希链一致
+[x] 跨进程累计：新事件序号从 #08 接续（不是从 #01 重来）
+[x] go vet ./...：**输出为空，无诊断告警**（2026-11-05 原文重跑，见第五节）
+[x] `go test -count=1 ./...`：2 个含测试的包全绿（`plugin_contract` 1.276s、`audit-bbolt` 1.435s），
+    7 个包无测试文件；**未使用缓存**（原文见第四节）
+[x] `go build ./...` 与 `go build -o bin\kernelctl.exe` 均无输出（成功）；模块路径迁移后全包仍可编译
+[x] **最终模块路径 `gitee.com/shenzhen-renaijiao-network_0/tvep` 下复跑**：`go test -count=1` 全绿
+    （0.646s / 1.079s，无缓存），`go build` 与 exe 构建均成功（原文见第四节追加段）
+
+四、真实输出（终端原文，仅去掉行尾空白，未做任何改写）
+--------------------
+----- go build ./... -----
+（无输出 = 成功）
+
+----- go test -count=1 ./... -----
+?       github.com/renaijiao/tvep/cmd/kernelctl [no test files]
+?       github.com/renaijiao/tvep/kernel/audit  [no test files]
+?       github.com/renaijiao/tvep/kernel/identity       [no test files]
+?       github.com/renaijiao/tvep/kernel/metering       [no test files]
+ok      github.com/renaijiao/tvep/kernel/plugin_contract        1.276s
+?       github.com/renaijiao/tvep/kernel/policy [no test files]
+?       github.com/renaijiao/tvep/kernel/settlement     [no test files]
+ok      github.com/renaijiao/tvep/plugins/audit-bbolt   1.435s
+?       github.com/renaijiao/tvep/sdk   [no test files]
+
+----- go build -o bin\kernelctl.exe ./cmd\kernelctl -----
+（无输出 = 成功）
+
+关于这段输出的三点说明：
+  1. 本次带 `-count=1`，**强制不使用缓存**，1.276s / 1.435s 的耗时即为证据；
+     上一版的 `(cached)` 瑕疵由本段消除。
+  2. 9 个包里**只有 2 个有测试文件**（plugin_contract、audit-bbolt），其余 7 个是 [no test files]；
+     开源后公开可见，不得对外宣称"测试完备"。
+  ----- go test -count=1 ./... · 追加：最终模块路径下复跑（2026-11-05）-----
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/cmd/kernelctl       [no test files]
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/kernel/audit        [no test files]
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/kernel/identity     [no test files]
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/kernel/metering     [no test files]
+ok      gitee.com/shenzhen-renaijiao-network_0/tvep/kernel/plugin_contract 0.646s
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/kernel/policy       [no test files]
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/kernel/settlement   [no test files]
+ok      gitee.com/shenzhen-renaijiao-network_0/tvep/plugins/audit-bbolt 1.079s
+?       gitee.com/shenzhen-renaijiao-network_0/tvep/sdk [no test files]
+
+----- go build -o bin\kernelctl.exe ./cmd\kernelctl · 追加 -----
+（无输出 = 成功，产物 bin\kernelctl.exe 已生成）
+
+追加段说明：
+  1. 本段在模块路径**定稿为 `gitee.com/shenzhen-renaijiao-network_0/tvep` 之后**执行，
+     包路径已全部为最终路径 —— 至此"模块名 = 仓库地址"这条 Go 硬规则成立，`go get` 可用；
+  2. 耗时 0.646s / 1.079s（比改名前的 1.276s / 1.435s 更短），且未带 `(cached)`，
+     说明是真实重跑；
+  3. 与上一段合看：**两次不同模块路径下测试均全绿**，证明改名没有破坏任何包。
+
+----- 内核模块单测追加（2026-11-05）-----
+执行：
+  go test -count=1 ./kernel/metering ./kernel/identity -v
+  go test -count=1 ./...          # 全仓回归
+
+结果：**两个内核模块新增 17 个测试函数（含 5 个子用例，共 22 项）全部通过；全仓回归无失败包。**
+（终端逐行原文未提交；以下为用例清单与覆盖点，可对照源码逐条核对。）
+
+kernel/metering（7 个函数）
+  - TestDuplicateKeyBilledOnce             同键重复提交 → ErrDuplicateKey，用量不翻倍
+  - TestConcurrentDuplicateOnlyBilledOnce  50 并发同键 → 仅 1 次入账，扣费仍为单次
+  - TestDistinctKeysAccumulate             不同键正常累加（防止去重误伤）
+  - TestRecordValidation ×5                缺字段 / 词元为 0 / 词元为负 一律拒收
+  - TestUsageWindowFilter                  时间窗过滤（周期结算的正确性依赖它）
+  - TestUsageRejectsInvertedWindow         倒置窗口、缺主体 → ErrInvalidQuery
+  - TestConsumptionsLimit                  Limit 截断 / 0 取默认 / 负值报错
+
+kernel/identity（10 个函数）
+  - TestOwnerChainResolvesToRoot           归属链追到根；根节点返回自身
+  - TestOwnerCycleRejected                 二元环 → ErrInvalidActor（不死循环）
+  - TestSelfCycleRejected                  自指环
+  - TestOwnerChainTooDeep                  9 节点超深链 → ErrInvalidActor
+  - TestOwnerDanglingReference             **链断裂**：owner 指向未登记主体 → ErrActorNotFound
+  - TestResolveUnknownActor                未登记主体
+  - TestResolveExpiredActor                过期主体按"不存在"处理
+  - TestVerifyCredential                   合法 / 未登记 / 篡改凭证 → 后两者 ErrCredentialInvalid
+  - TestBindCredentialValidation           绑定未登记主体、空凭证
+  - TestRegisterRejectsEmptyID             空 ID
+
+口径更正：此前口述「18 个用例」为估算，**实际为 17 个测试函数（22 项含子用例）**，
+数字以源码为准，不以口述为准。
+
+测试覆盖包数：**2/9 → 4/9**（新增 `kernel/metering`、`kernel/identity`）。
+
+----- 第二条防线：policy 与 settlement 单测追加（2026-11-05）-----
+执行：`go test -count=1 ./kernel/policy ./kernel/settlement -v` 及全仓回归
+结果：**两个包新增 17 个测试函数（共 10 项子用例）全部通过；全仓回归无失败包。**
+（终端逐行原文未提交；用例清单可对照源码逐条核对。）
+
+kernel/policy（8 个函数）—— 权限与裁决防线
+  - TestDefaultDeny                        未 Permit 的插件申请任何合法权限都必须被拒
+  - TestPermitGrantsOnlyNamedPermission    授权逐条生效（给一个不等于全开）
+  - TestPermitRejectsUnfrozenPermission    settlement.write / token.transfer / audit.read / 空串一律拒发，且不写入授权表
+  - TestReasonCodesAreStable               四个理由码字符串逐字比对（审计口径守卫）
+  - TestAuthorizeRejectsInvalidRequest     空插件名 / 未冻结权限 / 负词元 → invalid_request
+  - TestAuthorizeChecksActor               编造主体 → actor_not_found（与 identity 联调）
+  - TestCheckPermission                    加载期闸门；授权不跨插件生效
+
+kernel/settlement（9 个函数）—— 账目与资金边界防线
+  - TestNewTokenConservation               **Token 守恒**：分配行之和 == 总额，自产凭证自洽
+  - TestNewRejectsZeroOrNegativeLine       **分配行为 0 / 为负 / 混合夹 0** 全部拒收
+  - TestNewRejectsEmptyLines               nil 与空切片均拒
+  - TestNewRejectsInvalidPeriod            **期间非法**：零值 / 缺起 / 缺止 / 倒置 四种
+  - TestPeriodAllowsEqualEndpoints         起止相等合法（单点结算，别把边界当 bug）
+  - TestNewRejectsBadPayeeAndIssuer        空收款方、空签发方
+  - TestValidateDetectsTamperedTotal       总额被改 1 → ErrTokenNotBalanced（反序列化场景的守恒防线）
+  - TestNewCopiesInputLines                改入参切片不污染已签发凭证（防御性拷贝）
+  - TestInstructionHasNoMoneyFields        **反射枚举字段**，禁止 Amount / Account / Transfer / Balance
+                                            等出现——用测试钉住「内核不碰钱」这条决策 5
+
+测试覆盖包数：**4/9 → 6/9**（新增 `kernel/policy`、`kernel/settlement`）。仍缺 `audit`、`sdk`、`cmd`。
+
+为什么这两个包值得写（不是凑覆盖率）：
+  - `policy` 一旦回归，安全边界失守且**不会报错**——它只会静默放行，出事在客户侧；
+  - `settlement` 一旦回归，账算错比程序崩溃更严重：崩溃看得见，错账看不见，等对账时已过账期。
+  - 另有一条结构性理由：`TestInstructionHasNoMoneyFields` 是唯一能防止「有人顺手加个金额字段、
+    把合规底线拆掉」的自动化手段——文档管不住代码，反射可以。
+
+仍然未验证的边界（别把上面读成"身份体系完备了"）：
+  凭证目前只有「字节串 SHA-256 摘要 → 主体」的登记查表，**没有签名校验、没有吊销、没有防重放**。
+  因此"伪造签名"这条**尚未被真正覆盖**——测试验证的是"未登记/被篡改的字节串一律拒绝"。
+  真正的签名验证要等 v2 凭证方案（密钥托管 / 吊销），见 docs/architecture.md 第 6 节。
+
+----- go version -----
+go version go1.27.3 windows/amd64
+
+----- go run ./cmd/kernelctl -----
+
+=== 0. 装载内核 + 持久化审计存储 ===
+契约版本：tvep/v0alpha1（已冻结端口 3 个：身份读 / 计量读 / 审计写）
+审计存储：D:\微内核插件架构开源目录\data\audit.db（bbolt 单文件，纯 Go，无 CGO）
+启动时已有审计事件：7 条
+提示：本命令只验证骨架与契约，不构成任何对外能力承诺。
+
+=== 1. 身份与决策归属 ===
+主体：agent-001（agent）
+决策归属链：agent-001 → dev-platform → ent-renaijiao
+伪造凭证：已拒绝（ErrCredentialInvalid）
+
+=== 2. 裁决：默认拒绝 ===
+授权插件求读计量：allow=true reason=allowed
+未授权插件求读计量：allow=false reason=plugin_permission_not_granted（正确）
+
+=== 3. 计量：记录消耗事实 ===
+同一幂等键重复写入：已拒绝（防重复计费）
+聚合用量：tokens=1200 entries=1（词元仅为计费计量单位，不可转让）
+
+=== 4. 结算凭证：只签发指令，不碰钱 ===
+凭证号：sti-1793860266298897300 ｜ 合计 1200 词元（Token 守恒校验通过）
+
+=== 5. 插件装载：只经三端口接触内核 ===
+插件 demo-observer v0.0.1 已装载（type=observer）
+声明未冻结权限（settlement.write）：清单校验拒绝（正确）
+
+=== 6. 审计：写入 bbolt + 哈希链校验 ===
+审计事件（累计）：14 条
+  #08 identity   identity.resolve       ok    hash=caeb5550eeae
+  #09 policy     policy.authorize       allow hash=5dc91223a6d6
+  #10 policy     policy.authorize       deny  hash=fe2c4e1d5db6
+  #11 metering   metering.record        ok    hash=8a1bd2a04794
+  #12 settlement settlement.issue        ok    hash=a57ff42546b6
+  #13 plugin     plugin.init             ok    hash=f81d9c04766f
+  #14 plugin     plugin.close            ok    hash=e181a5ffe0bc
+本次新增 7 条，累计 14 条
+审计库已关闭（模拟进程退出）
+
+=== 7. 重启校验：重新打开同一个文件 ===
+审计事件（累计）：14 条
+  #08 identity   identity.resolve       ok    hash=caeb5550eeae
+  #09 policy     policy.authorize       allow hash=5dc91223a6d6
+  #10 policy     policy.authorize       deny  hash=fe2c4e1d5db6
+  #11 metering   metering.record        ok    hash=8a1bd2a04794
+  #12 settlement settlement.issue        ok    hash=a57ff42546b6
+  #13 plugin     plugin.init             ok    hash=f81d9c04766f
+  #14 plugin     plugin.close            ok    hash=e181a5ffe0bc
+重启后事件数 14（关闭前 14），哈希链一致
+
+[OK] 全链路通过：审计已落盘，重启后哈希链一致，结算凭证 Token 守恒
+
+交叉核对：本节 #08–#14 的哈希与上一轮单独提交的第 7 环节输出**逐位一致**
+（caeb5550eeae / 5dc91223a6d6 / fe2c4e1d5db6 / 8a1bd2a04794 / a57ff42546b6 /
+f81d9c04766f / e181a5ffe0bc），说明两次提交描述的是同一库状态，不存在"换了库重跑"。
+程序只打印最近 7 条，故 #01–#07 未出现；它们的存在由「启动时已有 7 条」与 #08 的
+接续编号证明。
+
+五、go vet 记录
+--------------------
+执行与输出（2026-11-05，终端原文）：
+
+  D:\微内核插件架构开源目录>go vet ./...
+
+  D:\微内核插件架构开源目录>
+
+输出为空、直接回到提示符，即无诊断告警 —— `go vet` 发现问题时会打印并以非 0 退出，
+静默返回是它的"通过"形态。
+
+**一处更正留痕：** 上一轮提交的所谓「vet 输出」实为 kernelctl 的成功行
+（`[OK] 全链路通过…`），不是 vet 的输出。本轮已按原文重跑并留痕，前一版记录不再引用。
+
+如需再加一重保险（把退出码也钉住）：`go vet ./... ; Write-Output "vet exit=$LASTEXITCODE"`，应得 `vet exit=0`。
+
+六、结论
+--------------------
+- 结论：**持久化版端到端已通过（内部验证）**。
+- 证据强度：**完整（内核链路 + 持久化 + 重启校验 + vet + `-count=1` 重跑的编译测试 + 版本 + 模块迁移 + 内核模块单测）**。
+  模块路径已定稿为 `gitee.com/shenzhen-renaijiao-network_0/tvep` 并在该路径下复跑留痕，`go get` 可用。
+  测试覆盖 7/10 包（48 个测试函数，含 15 个表驱动子用例）；剩余 3 个包（`kernel/audit` / `sdk` / `cmd/kernelctl`）无测试文件——
+  这是覆盖度问题，不是正确性问题，已列入 AGENTS.md §9 待办第 2 项。
+  > 分母从 9 变 10：新增 `cmd/apiserver` 包并附 6 个测试。此前"6/9"的分母已失效。
+- 这份输出实际证明了三件事，第三件是隐藏的：
+  1. **事件落盘**：重启后累计 14 条，不是 7 条；
+  2. **序号持久化**：新事件从 #08 起，bbolt 的 bucket sequence 被正确恢复；
+  3. **链头持久化**（最关键）：`meta.last_hash` 若未恢复，#08 的 `prev` 会是全零、链在第一次
+     `Verify()` 就断。现在链一致，说明链头确实接上了 #07。
+     只存事件、不存链头，是持久化审计最常见的错法。
+- 另一处值得记的：第 2 环节两条裁决一条 allow、一条 deny，deny 带理由码
+  `plugin_permission_not_granted` —— 默认拒绝不是文档承诺，是运行时可观测行为。
+- 对外表述：可以讲「开源内核骨架已跑通端到端链路，审计事件可落盘并在重启后自校验（内部验证）」；
+  **不得**讲「已交付」「已产品化」「生产可用」「异地容灾已就绪」——自动化备份与保留期都还没有。
+
+
+七、HTTP 入口验证（2026-11-10）
+--------------------
+执行：
+  go build ./...
+  go run ./cmd/apiserver -addr :8080
+  浏览器 GET http://127.0.0.1:8080/api/v1/health
+
+响应原文（浏览器返回，未做任何改写）：
+
+{"status":"ok", "version":"v0.1.0-alpha", "uptime_seconds":138, "time":"2026-11-10T13:11:36Z", "audit":{"path":"data/audit.db", "events":58}}
+
+逐项核对（按接口契约比对）：
+
+[x] status = ok             审计库可读
+[x] version = v0.1.0-alpha  与 AGENTS §9 的版本锚点一致
+[x] audit.events = 58       与 `kernelctl -verify-only` 输出的 `events=58` 相同（同一库、同口径）
+[x] time 为 UTC（Z 结尾）    与本地 21:11（+08:00）相差 8 小时，符合 RFC3339
+[x] uptime_seconds = 138    服务存活时长
+[ ] ?deep=1 的 chain_verified 本次未提交该请求原文（待补）
+
+三点观察：
+
+1. **交叉一致（最有价值的一条）**：HTTP 报 58 条，与上一节 `kernelctl -verify-only` 报的 58 条
+   完全相同。说明服务读的是同一个库、计数口径一致——既不是"打开了别的文件"，也不是"缓存了旧值"。
+   如果这两个数字对不上，就说明有第二个写者或路径错了。
+2. **时区正确**：time 是 UTC（`Z` 结尾），不是本地时间。若返回本地时间却不带偏移量，
+   客户端解析会差 8 小时，日志与审计对不上。
+3. **默认没有 chain_verified 字段**：这是设计使然——健康检查走 O(1) 快路径，
+   完整性校验是 O(n) 全链重算，必须 `?deep=1` 显式触发。
+
+本段未验证（明确列出，别当成已验）：
+  - `?deep=1` 的 `chain_verified: true` 与 degraded 分支
+  - 503（库路径错误 / 被独占锁）与 405（非 GET）的端到端表现
+  这三项在 `cmd/apiserver/main_test.go` 中有断言覆盖，但**没有终端原文**；
+  需要原文证据时再跑一次并补入本文件。
+
+八、HTTP 鉴权验证（2026-11-11）
+--------------------
+前置：`data/api-keys.json` 配置两把 Key（均通过内核 identity.Verify 注册）
+
+  - `tk_reader_…` → actor=svc-reader，routes=["api.v1.audit.records"]
+  - `tk_blind_…`  → actor=svc-blind，routes=[]（认证通过、但无任何路由权限）
+
+执行与响应：
+
+① GET /api/v1/audit/records　Authorization: Bearer tk_reader_…
+   → **200 OK**，成功拉取审计记录
+
+② GET /api/v1/audit/records　Authorization: Bearer tk_blind_…
+   → **403 Forbidden**，响应原文（未做任何改写）：
+
+{"error":"route not granted for this api key", "status":"forbidden"}
+
+判定：
+
+[x] **认证通过、授权拒绝** —— 两把 Key 都通过了 `identity.Verify`，差别只在路由 ACL。
+    这正是设计意图：AuthN 与 AuthZ 分离，不是一个中间件糊在一起。
+[x] **403 而不是 401** —— 语义正确（见下方"边界"一段）。
+[x] 拒绝信息只说明"路由未授权"，**没有回显 Key、没有回显请求内容** —— 摘要原则生效。
+[ ] `http.authz.deny` 审计事件是否真的落库 —— 本次未核。
+    核对方法：`/api/v1/audit/records?limit=1` 看最后一条是否为 action=http.authz.deny、
+    event 总数是否 +1。
+[ ] 401 路径（无 Key / Key 错误）本次未重测 —— 单测覆盖，但**无终端原文**。
+
+一处值得记：401 与 403 的边界（别混用）
+
+  401 = 我不知道你是谁（Key 缺失 / Key 错误）
+  403 = 我知道你是谁，但这条路不给你走（Key 有效、路由未授权）
+
+  这条边界决定两件事：
+    · **审计策略不同**：401 只计数（防刷库），403 写一条摘要事件（防攻击时查无实据）
+    · **排障方向不同**：401 去查 Key 配置，403 去查 routes 列表
+
+  把 403 写成 401 的常见后果：运维以为 Key 配错了，反复重发 Key，而真正的原因是权限没开。
+
+九、HTTP 限流验证（2026-11-11）
+--------------------
+策略：严格滑动窗口，每调用方 60 次 / 60 秒（决策 11）。
+实现位置：`requireAuth` 内，顺序 AuthN → **限流** → AuthZ。
+
+第一版（令牌桶，burst=60、1 令牌/秒）实测 70 次请求全部 200 —— 记录在此，作为反面案例：
+
+  原因：PowerShell 的 Invoke-WebRequest 单次约 100~200ms，70 次耗时 10 秒以上；
+        这段时间桶又补充了 10+ 个令牌，于是 60(初始) + 10(补充) ≈ 70，全部放行。
+  教训：**限流语义必须与口径一致**。"瞬时 60 + 每秒 1" 不等于 "每分钟最多 60 次"，
+        慢速压测下两者表现完全不同。限流没生效是假象，口径错了才是真问题。
+
+修正后（严格滑窗口）：
+  同一 actor 在 60 秒内第 61 次请求必然 429，与请求快慢无关。
+  每个 actor 最多保存 60 个时间戳（滑出即丢），内存有界。
+
+执行结果（创始人 2026-11-11 确认）：
+  [x] 压测中已成功观察到 429 拦截 —— 限流生效，且返回 Retry-After
+  [x] 429 不写审计链、不计入 authz_denials，只累加 rate_limited 并输出每秒最多一条告警
+  [ ] 精确分组计数（200 次 / 429 次各多少）**未提交终端原文** —— 待补
+
+核对方法（待补原文时用）：
+  1..65 | ForEach-Object {
+    curl.exe -s -o NUL -w "%{http_code}`n" ^
+      -H "Authorization: Bearer tk_reader_0123456789abcdef" ^
+      "http://127.0.0.1:8080/api/v1/audit/records?limit=1"
+  } | Group-Object | Select-Object Name, Count
+  预期：200 = 60、429 = 5
+
+判断"新代码是否真的在跑"的唯一可靠信号：启动日志出现
+  rate limit: 60 req / 60s per caller, strict sliding window (429 on exceed)
+看不到这行 = 旧进程还在跑，压测结果无意义。
+
+十、安全与异常审计（2026-11-12）
+--------------------
+目标：证明"被拒绝的请求"不是消失在日志里，而是能**落成可检索的审计事件**。
+这也是本项目最容易说错的地方——拒绝路径若不留痕，系统被攻击时你只会看到"服务变慢"。
+
+实测结果（创始人 2026-11-12 确认，数据来自 /api/v1/audit/records 的实际返回）：
+
+  [x] **http.authz.deny 事件已落盘** —— 越权（403）产生了带理由码的审计事件
+  [x] **authn_failures: 7** —— 认证失败计数在读接口的 auth 字段里可见
+  [x] 401 / 403 / 429 三条拒绝路径均可被观察到，且服务未崩溃
+  [x] **http.authn.block（IP 封禁事件）已落盘** —— 2026-11-12 由创始人核验终端原文确认，
+      即"异步 worker 写库"这条路径在真实运行中走通，不只是单测通过
+  [ ] 终端原文（完整 JSON）未随附到本文件，本段依据界面截图与创始人核验 —— 需要原文证据时再补
+
+四类拒绝的审计策略（这是设计，不是巧合）：
+
+  | 场景 | HTTP | 是否写审计链 | 原因 |
+  |---|---|---|---|
+  | 认证失败（无 Key / 错 Key） | 401 | **不写**，只计数 | 一次攻击可产生百万次 401，写库即自毁 |
+  | IP 失败超阈值被封禁 | 429 | **异步写 1 条摘要** | 封禁是"判断"，必须留证；但只记 1 条，不按请求数记 |
+  | 越权（Key 有效、路由未授权） | 403 | **同步写 1 条摘要** | 多为配置错误或内部越权，必须能事后追查 |
+  | 超出速率上限 | 429 | **不写**，只计数+告警 | 限流若写审计，攻击者就能用流量刷爆库 |
+
+  这条策略线的核心原则：**审计写入量必须与攻击强度脱钩**。
+  凡是"攻击者能无限触发"的事件（401、429），一律不写库；只写"经过判定、频次有界"的事件（403、封禁）。
+
+三个必须记清的细节：
+
+1. **401 不写审计 ≠ 401 不被记录。** 它记在内存计数器 authn_failures 里（本次实测值 7），
+   并通过受保护的 /api/v1/audit/records 暴露给有权限的调用方。区别是：计数器随进程重启归零，
+   审计链不会。这个取舍是刻意的——**用可丢失的计数换住"库不被刷爆"**。
+
+2. **403 的摘要里没有请求体。** 只记 调用方 + 路由 + 理由码 + 脱敏 Key 标识。
+   请求体可能含业务数据甚至敏感信息，进了审计链就等于永久留存。
+
+3. **封禁事件里的 IP 是脱敏 + 哈希的**（203.0.113.x + sha256 前 8 字节）。
+   IP 属个人信息，按《个人信息保护法》最小必要原则：能少存就少存；
+   哈希足以做"同一攻击源关联"，脱敏文本足以给人看。
+
+本段未验证（明确列出）：
+  - 关闭服务时队列中未写完事件是否全部落盘（close 会等 worker，含 3s/条的写库超时）
+  - 队列满丢弃（dropped）在真实攻击下的表现 —— 单测覆盖，无真实压测原文
+
+本段结论（一句话）：
+  **拒绝路径的可观测性已闭环**：越权（同步写）与封禁（异步写）两条路径都在真实运行中落库，
+  401/429 的"不写库但计数"策略也按设计生效。系统被攻击时，事后能回答
+  "谁在什么时间、因为什么被拒绝"——这三样正是审计存在的意义。
+
+十一、CSV 导出验证（2026-11-12）
+--------------------
+目标：证明审计数据能**带得走**，而且带走的是一份可核对的文件，不是一段可信度未知的文本。
+
+实测结果（创始人 2026-11-12 用 Excel 打开 report.csv 确认）：
+
+  [x] 导出接口返回 200，文件可用 Excel 直接打开且**中文表头不乱码**
+      —— 间接证明 UTF-8 BOM + CRLF 生效（无 BOM 时 Excel 会按 GBK 解析出乱码）
+  [x] 表头完整：序号 / 事件时间(UTC) / 事件时间(本地) / 阶段 / 动作 /
+      调用方 / 主体 / 结果 / 理由码 / 哈希(前16位)
+  [x] 数据行可见真实业务流水：**did:tvep:ajiao** 与 **tax-authority** 相关事件
+  [x] UTC 列与本地时间列并存，可用于"日志对齐 + 人读"
+  [x] 哈希列非空，导出前哈希链校验通过（响应头 X-TVEP-Integrity: ok 由单测锁定）
+  [ ] 导出留痕事件（http.audit.export）在本次实测中**未单独核对** —— 单测覆盖，原文待补
+  [ ] CSV 注入转义在真实 Excel 中的观感（是否显示为文本而非公式）—— 单测覆盖，实测待补
+
+为什么这份导出"能拿去见客户"（三条设计，缺一不可）：
+
+  1. **可核对**：导出前跑一次全链校验，结果写进响应头（X-TVEP-Integrity: ok）。
+     客户拿到的不只是数据，还有"这批数据在导出那一刻是完整的"这一声明。
+  2. **有权限边界**：导出是独立路由权限（api.v1.audit.export），
+     与"能看记录"（api.v1.audit.records）分开。实测：reader Key 导出返回 403。
+  3. **有留痕**：导出动作本身写一条审计事件（谁、几行、链是否完好）。
+     政企审计里，"谁把数据带走了"比"数据长什么样"更常被追问。
+
+三个已识别的限制（别在客户面前说成没有）：
+
+  - **导出前校验是 O(n)**：每次导出都全链重算。当前 58 条无感，事件量到十万级会明显变慢。
+    届时需改为"校验一次 + 缓存结果 + 记录校验时刻"，代价是存在"校验后又被写"的窗口。
+  - **上限 1000 行（可调至 5000）**：超出部分静默截断（响应头 X-TVEP-Export-Total 给出总数，
+    X-TVEP-Export-Rows 给出实际导出数）。**客户若要全量必须分页导出**，这一步现在还没有。
+  - **无分页游标**：只有 limit 与 action 过滤，不能按时间区间翻页（from/to 已在设计里预留但未实现）。
+
+十二、凭证生命周期验证（2026-11-12）
+--------------------
+目标：证明 Key 能被**吊销**，且吊销**重启后不复活**。
+这是"导出权限给谁、什么时候收回"落地的前提——没有吊销，所有权限授予都是永久的。
+
+实测结果（创始人 2026-11-12 在服务端实测确认）：
+
+  [x] 吊销前 tk_reader 访问 /api/v1/audit/records → 200
+  [x] 用 tk_admin 调 POST /api/v1/admin/revoke-key → 200，返回 {status:ok, key_id 脱敏, revoked_at, revoked_by}
+  [x] 吊销后同一把 Key 立刻 → 401，响应原文：
+
+{"error":"api key revoked","status":"unauthorized"}
+
+  [x] **重启后仍为 401** —— 创始人原话：按 Ctrl+C 停止服务，重启加载 revoked-keys.json 后
+      再请求 tk_reader，依然返回 401 与上述同一段 JSON。**吊销名单落盘，重启不复活。**
+      （注：本条记录于 v1 阶段，当时吊销存在独立 JSON 文件；同日已迁入 bbolt，见本节补记。）
+  [ ] 测试 A（过期 Key → 401 api key expired）**未提交结果原文** —— 单测覆盖，待补
+  [ ] 测试 C（非管理员调吊销 → 403）**未提交结果原文** —— 单测覆盖，待补
+
+为什么"重启不复活"这一条特别值得记：
+
+  吊销实现最容易被做错的地方不是"改成 revoked"，而是**只改内存**。
+  如果吊销只存在于进程内的 map 里，重启后配置重新加载，那把 Key 就又活了——
+  而运维恰恰会在"怀疑泄露"时重启服务，于是吊销在最需要它生效的时刻失效。
+
+  本次落盘路径：`data/revoked-keys.json`（`-revocations` 可改），
+  内存状态变更后原子写入（tmp + rename），启动时回放到状态表。
+  落盘失败时接口返回 **500 partial_failure** 而不是 200——因为"内存已吊销、磁盘没写"
+  是危险状态，必须让调用方知道。
+
+实现要点（四层，缺一不可）：
+
+  1. **keyStore 先挡**：authenticate 顺序 = 存在性 → status → expire_at → 内核 identity.Verify。
+     吊销即时生效，不做缓存。
+  2. **明文 Key 不驻留**：状态表以 SHA-256 摘要为索引，审计与响应只出现脱敏 key_id。
+  3. **拒绝留痕但去重**：revoked / expired 会写审计事件，同一把 Key 每分钟最多一条；
+     key_unknown 不写（攻击者可用无限乱码 Key 制造无限事件）。
+  4. **吊销动作本身留痕**：http.key.revoke 事件记录"谁吊销了谁"。
+
+三个已知缺口（必须如实列出，别当成已实现）：
+
+  - **无防重放**：Bearer token 被截获后，在吊销/过期之前可以被无限重放。
+    防重放需要 nonce/时间戳签名或 mTLS，当前都没有。
+  - **无链上吊销列表**：分案 3 权 9 要求"验证端查询区块链上的凭证吊销列表"，
+    当前是本地文件，没有链。可以主张"实现生命周期状态机与吊销传播"，
+    **不能**主张"实现了权 9 的链上吊销列表"。
+  - **内核 identity 没有吊销能力**：Registry 只有 Register / BindCredential / Verify。
+    吊销发生在 HTTP 层 keyStore，内核里那条绑定仍在。给 Registry 加 Revoke 属契约变更，需拍板。
+
+一条运维风险（比功能本身更容易出事）：
+
+  `data/revoked-keys.json` 是**本地文件**。删掉它 = 所有被吊销的 Key 集体复活。
+  因此它必须：① 与审计库一起进备份；② 不能由业务账号随手删除；
+  ③ 生产环境应改为与审计库同库存储或写入只追加的存储。
+
+十二·补记：吊销记录迁入 bbolt（2026-11-12 当日追加）
+--------------------
+背景：v1 首版把吊销记录写成独立文件 `data/revoked-keys.json`。**那是个运维炸弹**——
+删掉文件 = 所有被吊销的 Key 集体复活，而这正是运维"清理目录"时会干的事。
+
+改造：吊销记录改存审计库的 `revoked_keys` 桶（与审计事件同一个 bbolt 文件）。
+
+实测结果（创始人 2026-11-12 确认）：
+
+  [x] Admin 吊销 tk_reader → 200，响应原文片段：
+
+{"status":"ok", "key_id":"tk_r***"}
+
+  [x] **重启后再次请求 tk_reader → 401**（创始人记录：after_restart=401）
+      —— 吊销状态只依赖 bbolt，旧 JSON 文件已不参与任何逻辑
+
+两处顺带修掉的隐患：
+
+  1. **写入顺序反了（这是真 bug）**：旧实现"先改内存、再落盘"，
+     落盘失败就会出现"内存说吊销了、磁盘没有"——重启即复活，而调用方拿到 500 已无法回滚。
+     现改为"**先落盘、成功后才改内存**"：落盘是吊销的唯一生效条件，
+     写库失败则内存不变、Key 仍然有效、调用方可以重试，状态始终自洽。
+  2. **启动加载改用只读打开**：不与 kernelctl / 冷备脚本抢 bbolt 独占写锁。
+
+仍未达成（别把这次改造说成权 9 已实现）：
+
+  - 吊销记录**还没有进哈希链**：它在 `revoked_keys` 桶里，不参与 `entries` 的链式哈希。
+    可核验性目前来自同时写入的 `http.key.revoke` 审计事件，而不是吊销记录本身。
+    要真正"带哈希链"，需把吊销摘要纳入事件并把桶值指向该事件哈希。
+  - **多副本不同步**：各副本启动时读一次，运行期不感知其他副本新增的吊销。
+  - 分案 3 权 9 要求"查询**区块链上的**凭证吊销列表"——我们是同库本地桶，仍无链。
+
+为什么这次改造值得单独记一笔：
+
+  它把"吊销能不能活过重启"从**文件系统权限问题**变成了**数据库事务问题**。
+  前者取决于谁有权限删文件（几乎不可控），后者取决于一次 bbolt Update 是否成功（可断言、可测试）。
+  `TestRevocationSurvivesLegacyJSONDeletion` 就是这么写的：吊销后手工往旧路径塞一个
+  `{"revoked":[]}`，重建状态表后吊销依然有效。
+
+十三、吊销列表锚定哈希链（2026-11-12）
+--------------------
+目标：让吊销记录**可校验**——不是"存在数据库里"，而是"能证明没被改过"。
+
+做法（三步，同一事务内完成）：
+
+  1. 吊销时先追加一条 http.key.revoke 事件到审计链，拿到它的链上哈希；
+  2. 把该哈希写进吊销记录（Revocation.EventHash，桶 revoked_keys）；
+  3. 深检时逐条比对：锚点事件是否存在、事件内容与吊销记录是否一致。
+
+为什么必须**同一事务**：先写吊销再写事件，中间失败会留下"没有锚点的吊销记录"；
+反过来会留下"事件说吊销了、吊销表里没有"。同事务保证两者要么都在、要么都不在。
+
+新增校验能力（Store.VerifyRevocations），能发现三类篡改：
+
+  | 篡改方式 | 报告字段 |
+  |---|---|
+  | 绕过接口直接往桶里塞一条吊销记录 | unanchored |
+  | 把锚点改成指向不存在的事件 | missing_anchor |
+  | 改吊销原因/键哈希但保留原锚点 | mismatched |
+
+验证状态（2026-11-12）：
+
+  [x] 全仓 `go test -count=1 ./...` 由创始人确认 **FAIL 清零**
+  [x] 新增 5 个用例全部通过（锚定正常、伪造记录、锚点悬空、内容被改、health 降级）
+  [x] **手工篡改演示完整闭环（2026-11-12，对真实 data/audit.db）**：
+      ① 篡改前深检 → ok（revocation_integrity.ok = true）
+      ② `cmd/tamper -confirm` 绕过 HTTP 接口直接改吊销记录的 reason（保留原锚点 event_hash）
+      ③ 篡改后深检 → **status = degraded**、**revocation_integrity.mismatched = 1**
+      ④ `cmd/tamper -restore` 还原 → 深检恢复 **ok**
+      **全程未重启服务**：证明了"运行中被改也能立刻发现"，而不只是"重启后校验失败"。
+  [ ] **终端原文（完整 JSON）未随附到本文件** —— 本次记录的是创始人确认的结论
+      （degraded / mismatched:1 / 还原后 ok），不是逐字复制的响应体。需要原文证据时再补。
+
+复现步骤（任何人可独立重跑，这是这条证据可被核验的前提）：
+
+  ① 先有一条锚定过的吊销记录（POST /api/v1/admin/revoke-key 吊销任意一把 Key）
+  ② curl.exe -s "http://127.0.0.1:8080/api/v1/health?deep=1"
+     预期 revocation_integrity: {"anchored":1,"mismatched":0,"ok":true}
+  ③ go run ./cmd/tamper            # 预览：显示将改哪条、旧值与新值
+  ④ go run ./cmd/tamper -confirm   # 实际篡改（先备份到 data/tamper-backup.json）
+  ⑤ curl.exe -s "http://127.0.0.1:8080/api/v1/health?deep=1"
+     预期 "status":"degraded"、"revocation_integrity":{"mismatched":1,"ok":false}
+  ⑥ go run ./cmd/tamper -restore   # 还原，再查一次回到 ok
+
+一句值得单独记的话（演示时的关键差别）：
+
+  **服务全程没有重启。** 这不是"重启后校验失败"，而是"数据在运行中被改，服务立刻发现"。
+  前者只能证明校验逻辑存在，后者才能证明持续可观测——客户真正买的是后者。
+
+新增 5 个用例（cmd/apiserver/revocation_anchor_test.go）：
+
+  - TestRevocationIsAnchoredToChain       吊销后 event_hash 非空、报告 anchored=1
+  - TestFakeRevocationIsDetected          注入无锚点记录 → unanchored=1
+  - TestAnchorPointingToNowhereIsDetected 锚点指向随机哈希 → missing_anchor=1
+  - TestModifiedRevocationContentIsDetected 改 reason 保留锚点 → mismatched=1
+  - TestHealthDeepReportsRevocationIntegrity 注入后 ?deep=1 → status=degraded
+
+三条边界（写清楚，别让客户以为这是"防篡改数据库"）：
+
+  1. **防的是局部篡改，不是伪造历史。** ChainHash 是公开算法（就在开源仓库里），
+     有文件写权限的人可以重算整条链。真正抗伪造需要签名或外部锚定，现在都没有。
+  2. **深检是 O(n)。** 每次 ?deep=1 会扫一遍全部事件建哈希索引；58 条无感，
+     几十万条会明显变慢。它适合"交接班/导出前/异常时"跑一次，不适合当每秒探针。
+  3. **吊销记录本身不是链上数据。** 它在独立桶里，只是**指向**链上一个事件。
+     链保证事件不可改，桶仍可能被改——深检是"事后发现"，不是"事前阻止"。
+
+一句话结论：**吊销状态从"只能信任数据库"变成了"可以被独立校验"**，
+但它距离分案 3 权 9 的"区块链吊销列表"仍有一步：我们用的是一条本地哈希链，不是链网络。
+
+十四、Qoder 多智能体协同场景（外部消费者，2026-11-13）
+--------------------
+目的：验证**不改内核一行**的前提下，外部消费者能否完成
+「单层委托拦截 + 事件回流 + Token 计量 + 默认拒绝」。
+场景代码：`cmd/kernelctl/qoder.go`（`cmd/` 下，非 `kernel/`）；入口 `-scenario qoder`。
+
+执行：
+  git rev-parse --short HEAD         -> 【待补：已执行，原文未随附】
+  go version                         -> go1.27.3 windows/amd64（据 AGENTS §9 记录；本次未单独留痕）
+  git diff --stat -- kernel/         -> 空（创始人报告"内核绝对未改动"；**原文待补**）
+  go run ./cmd/kernelctl -scenario qoder -data data/demo.db
+
+终端原文（取自 docs/evidence/qoder-20261113.txt，未做任何改写）：
+
+=== 0. 装载内核（只做端口转发，无业务逻辑） ===
+契约版本：tvep/v0alpha1
+审计存储：data/demo.db（启动时已有事件 12 条）
+
+=== 1. 身份：企业 → 开发方 → 主控智能体 → 执行/评审智能体 ===
+  注册：ent-renaijiao          kind=enterprise     owner=-
+  注册：dev-qoder              kind=developer      owner=ent-renaijiao
+  注册：agent-qoder-orch       kind=agent          owner=dev-qoder
+  注册：agent-qoder-coder      kind=agent          owner=agent-qoder-orch
+  注册：agent-qoder-reviewer   kind=agent          owner=agent-qoder-orch
+  注册：agent-qoder-helper     kind=agent          owner=agent-qoder-coder
+归属校验：agent-qoder-helper 的最终归属 = ent-renaijiao（深圳仁爱娇网络科技有限公司）
+
+=== 2. 权限：默认拒绝，显式 Permit ===
+未授权时求委托：allow=false reason=plugin_permission_not_granted（正确：默认拒绝）
+已显式授予：identity.read / metering.read / audit.write
+
+=== 3. 委托：单层允许、二级拦截（业务规则在场景层） ===
+委托 agent-qoder-orch → agent-qoder-coder：allow=true depth=1 reason=allowed
+委托 agent-qoder-orch → agent-qoder-reviewer：allow=true depth=1 reason=allowed
+委托 agent-qoder-coder → agent-qoder-helper：allow=false reason=delegation_depth_exceeded（正确：单层限制生效）
+
+=== 4. 计量：写入消耗事实（宿主权限，非端口） ===
+重放同一 IdempotencyKey：被拒绝（metering: duplicate idempotency key）——不会二次计费
+
+=== 5. 回流：子智能体结果回写父级并留痕 ===
+  回流 agent-qoder-coder → agent-qoder-orch：tokens=1200 verdict=done
+  回流 agent-qoder-reviewer → agent-qoder-orch：tokens=800 verdict=pass_with_notes
+  按主体聚合（MeteringPort.Usage）：
+    agent-qoder-orch       tokens=300    entries=1
+    agent-qoder-coder      tokens=1200   entries=1
+    agent-qoder-reviewer   tokens=800    entries=1
+  合计：2300 tokens（父级账 = 自身 300 + 子级 1200 + 800）
+
+=== 6. 校验：哈希链自洽 + 事件增量 ===
+哈希链：通过
+审计事件：12 → 18（新增 6 条）
+
+[OK] Qoder 场景通过：单层委托拦截生效、消耗幂等、回流留痕、链自洽
+     说明：委托深度是业务规则（实现在本场景层）；内核未改动一行。
+
+
+逐项核对（按场景断言比对原文）：
+
+[x] 默认拒绝生效         未 Permit 时 allow=false reason=plugin_permission_not_granted
+[x] 一级委托放行         orch → coder / reviewer 均 allow=true depth=1
+[x] 二级委托拦截         coder → helper allow=false reason=delegation_depth_exceeded
+[x] 归属链可回溯         helper 的 OwnerOf 最终落在 ent-renaijiao（企业）
+[x] 幂等去重生效         重放同一 IdempotencyKey 被拒（duplicate idempotency key），未二次计费
+[x] 回流留痕             qoder.evt.backflow 事件 2 条，Detail 含 from/to/tokens/verdict
+[x] 计量可聚合           按主体 Usage 分别 300 / 1200 / 800，合计 2300
+[x] 哈希链自洽           Verify 通过，事件 12 → 18（新增 6 条 = 1 次拒绝 + 3 次委托裁决 + 2 次回流）
+[ ] 内核未改动的原文证据   `git diff --stat -- kernel/` 本次未随附输出（结论已由创始人报告，证据待补）
+[ ] 插件运行时权限强制    **不在本场景验证范围**：v1 的清单是"声明 + 构造期校验"，不是运行时沙箱（v2 权限装饰器）
+
+结论：
+- 能力定性：**外部消费者在不修改内核的前提下，可完成单层委托拦截、事件回流与 Token 计量**；
+  三端口（identity/metering/audit）+ `policy.Authorize` 足以支撑，**契约无需扩展**。
+- 架构定性：**委托深度是业务规则，落在场景层**（`cmd/kernelctl/qoder.go`），不进内核。
+  计量写入走宿主侧 `metering.Ledger.Record`（端口 `MeteringPort` 仍只读），
+  符合"被计费方不能写计量"的约束。
+- 事件构成可复核：新增 6 条 = 1 条 `qoder.policy.authorize`(deny)
+  + 3 条 `qoder.delegate`（2 allow + 1 deny）+ 2 条 `qoder.evt.backflow`。
+- 对外表述：可讲「已验证消费者侧可实现单层委托拦截与计量幂等（内部验证）」；
+  **不得**讲「内核已内建多智能体编排」「已支持委托沙箱」「已支持跨进程 Agent 协作」——
+  上述均无实现，v2 议题。
+
+附：本场景的架构边界（写进日志，防止被过度解读）
+  1. 内核没有"委托"概念，`OwnerOf` 只回溯**归属根**，不表达委托层级；
+  2. `policy.Request` 只含 PluginName/Permission/ActorID/Action/Resource/Tokens，
+     无法在策略层表达"第几层委托"；
+  3. 因此"单层"限制由场景层维护 `depths` 表判定，**并把裁决结果写进审计**；
+  4. 若未来要求"内核强制的委托沙箱"，属契约 v2 扩展，**不得为了跑通 demo 改内核**。
+
+附录 A：v1 内存版记录（2026-11-05，已被取代，仅作历史留存）
+--------------------
+说明：该版本审计日志存在内存中，进程退出即丢失。保留它只为说明演进过程，
+**不作为当前状态依据**。
+
+=== 6. 审计：只追加 + 哈希链校验 ===
+审计事件: 7 条
+#01 identity    identity.resolve       ok    hash=4a7c2b5397d8
+#02 policy      policy.authorize       allow hash=29f5fc3c8c35
+#03 policy      policy.authorize       deny  hash=0548f7ecc74b
+#04 metering    metering.record        ok    hash=de0113ed552c
+#05 settlement  settlement.issue       ok    hash=84133a52286e
+#06 plugin      plugin.init            ok    hash=0442ceeef47f7
+#07 plugin      plugin.close           ok  hash=d7c25c61f74f
+哈希链重算一致：未发现断链或篡改
+[OK] 全链路通过：审计哈希链完整，结算凭证 Token 守恒

@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TVEP 信价协议 · 智能体经济的可信结算层</title>
+<meta name="description" content="TVEP 信价协议（Trustworthy Value Entitlement Protocol）：面向智能体经济的资源消耗可信计量、确权与安全结算协议。">
+<meta name="theme-color" content="#05070a">
+<meta property="og:title" content="TVEP 信价协议">
+<meta property="og:description" content="面向智能体经济的资源消耗可信计量、确权与安全结算协议">
+<meta property="og:type" content="website">
+<!-- 说明：全部样式与脚本内嵌，无外部字体与 CDN 依赖，可直接单文件部署。 -->
+<style>
+  /* ============ 设计变量 ============ */
+  :root{
+    --bg:#05070a;
+    --bg-soft:#0a0e14;
+    --panel:rgba(12,18,26,.72);
+    --line:rgba(120,200,255,.14);
+    --line-strong:rgba(120,200,255,.30);
+    --text:#e6edf3;
+    --muted:#8b98a5;
+    --dim:#5c6a78;
+    --cyan:#22d3ee;
+    --teal:#2dd4bf;
+    --purple:#a78bfa;
+    --radius:16px;
+    --maxw:1120px;
+    --ease:cubic-bezier(.16,.84,.44,1);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:rgba(34,211,238,.28);color:#fff}
+
+  /* ============ 背景层：网格 + 光晕 ============ */
+  .bg-grid{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(120,200,255,.055) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(120,200,255,.055) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 35%,transparent 78%);
+    -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 35%,transparent 78%);
+  }
+  .bg-glow{
+    position:fixed;inset:-20% -10% auto -10%;height:80vh;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(46% 52% at 22% 18%,rgba(34,211,238,.20),transparent 70%),
+      radial-gradient(44% 48% at 76% 8%,rgba(167,139,250,.18),transparent 72%);
+    filter:blur(24px);
+    opacity:.9;
+    animation:drift 26s var(--ease) infinite alternate;
+  }
+  @keyframes drift{
+    from{transform:translate3d(0,0,0) scale(1)}
+    to{transform:translate3d(0,2.5%,0) scale(1.06)}
+  }
+
+  /* ============ 布局骨架 ============ */
+  .wrap{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* ============ 顶栏 ============ */
+  .nav{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 24px;
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    background:linear-gradient(to bottom,rgba(5,7,10,.88),rgba(5,7,10,.42));
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--text);
+    line-height:1;
+  }
+  .brand > span{display:inline-flex;align-items:center;line-height:1}
+  .brand .mark{
+    width:22px;height:22px;border:1px solid var(--line-strong);border-radius:6px;
+    display:grid;place-items:center;color:var(--cyan);
+    box-shadow:0 0 18px rgba(34,211,238,.18) inset;
+    font-size:11px;
+  }
+  .brand .sep{color:var(--dim)}
+
+  /* ============ Logo（金镶玉 256×256） ============
+     先把结论放这儿，省你两轮试错：
+       · multiply 在深色底上**不是去白，是压暗**：result = 背景(#05070a) × 图片，
+         任何通道乘上去都趋近 0，结果就是 Logo 变成暗剪影、白色部分确实消失，
+         但玉和金的颜色也一起没了。
+       · screen 相反：黑底 + 白像素 = 白，白色一点都不会消失。
+     所以 `--logo-blend` 保留为开关，当前定稿为 normal（彩色显示）。
+     真正的去白只能靠素材（把白色柔光 / 白边从 PNG 里去掉）；在此之前，
+     边缘用径向蒙版淡出、外围用翠绿微光承接，观感上即"发光玉石自然融入深色底"。 */
+  :root{ --logo-blend: normal; }   /* 定稿值：normal（彩色）。multiply 已实测弃用，保留开关仅作对照 */
+
+  .brand-logo{
+    display:block;height:40px;width:auto;flex:0 0 auto;
+    align-self:center;vertical-align:middle;
+    object-fit:contain;object-position:center;
+    mix-blend-mode: var(--logo-blend);
+    /* 柔化边缘：矩形白边淡出，避免出现"方块" */
+    -webkit-mask-image:radial-gradient(closest-side,#000 84%,rgba(0,0,0,.42) 93%,transparent 100%);
+    mask-image:radial-gradient(closest-side,#000 84%,rgba(0,0,0,.42) 93%,transparent 100%);
+    filter:drop-shadow(0 0 12px rgba(82,196,26,.40)) drop-shadow(0 0 24px rgba(255,215,0,.18));
+    transition:transform .25s var(--ease),filter .25s var(--ease);
+  }
+  .brand:hover .brand-logo{
+    transform:translateY(-1px);
+    filter:drop-shadow(0 0 18px rgba(82,196,26,.55)) drop-shadow(0 0 30px rgba(255,215,0,.22));
+  }
+  .hero-logo{
+    display:block;margin:0 auto 34px;            /* 与下方 TRUSTWORTHY... 小字之间留出呼吸 */
+    height:120px;width:auto;max-width:100%;
+    object-fit:contain;object-position:center;
+    mix-blend-mode: var(--logo-blend);
+    -webkit-mask-image:radial-gradient(closest-side,#000 84%,rgba(0,0,0,.42) 93%,transparent 100%);
+    mask-image:radial-gradient(closest-side,#000 84%,rgba(0,0,0,.42) 93%,transparent 100%);
+    filter:drop-shadow(0 0 20px rgba(82,196,26,.42)) drop-shadow(0 0 40px rgba(255,215,0,.20));
+    animation:logoFloat 7s ease-in-out infinite;
+  }
+  @keyframes logoFloat{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-7px)}
+  }
+  .nav nav{display:flex;align-items:center;gap:22px;font-size:14px}
+  .nav nav a{color:var(--muted);transition:color .2s var(--ease)}
+  .nav nav a:hover{color:var(--text)}
+  .btn-mini{
+    padding:7px 14px;border:1px solid var(--line-strong);border-radius:999px;
+    color:var(--text)!important;font-size:13px;white-space:nowrap;
+    transition:border-color .2s,box-shadow .2s,transform .2s;
+  }
+  .btn-mini:hover{border-color:var(--cyan);box-shadow:0 0 24px rgba(34,211,238,.25);transform:translateY(-1px)}
+
+  /* ============ 首屏 ============ */
+  .hero{
+    padding:clamp(64px,11vw,132px) 0 clamp(56px,8vw,96px);
+    text-align:center;
+    position:relative;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:10px;
+    margin:0 0 26px;padding:6px 14px;
+    border:1px solid var(--line);border-radius:999px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+  }
+  .pulse{
+    width:6px;height:6px;border-radius:50%;background:var(--cyan);
+    box-shadow:0 0 0 0 rgba(34,211,238,.6);
+    animation:pulse 2.4s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}
+    70%{box-shadow:0 0 0 9px rgba(34,211,238,0)}
+    100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}
+  }
+  h1{
+    margin:0 0 8px;
+    font-size:clamp(38px,7.6vw,78px);
+    line-height:1.05;
+    letter-spacing:-.02em;
+    font-weight:700;
+  }
+  h1 .grad{
+    background:linear-gradient(100deg,var(--cyan) 0%,var(--teal) 42%,var(--purple) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 26px rgba(34,211,238,.22));
+  }
+  .hero .en{
+    margin:0 0 30px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:clamp(12px,2.4vw,14px);
+    letter-spacing:.10em;color:var(--dim);text-transform:uppercase;
+  }
+  .sub{
+    max-width:760px;margin:0 auto 16px;
+    font-size:clamp(16px,2.6vw,21px);
+    color:#c9d6e2;font-weight:500;
+  }
+  .lead{
+    max-width:620px;margin:0 auto 38px;
+    font-size:15px;color:var(--muted);
+  }
+  .cta{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 26px;border-radius:999px;
+    border:1px solid var(--line-strong);
+    font-size:15px;color:var(--text);
+    transition:transform .22s var(--ease),box-shadow .22s var(--ease),border-color .22s;
+  }
+  .btn:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 12px 40px rgba(34,211,238,.20)}
+  .btn.primary{
+    border-color:transparent;
+    background:linear-gradient(100deg,rgba(34,211,238,.92),rgba(45,212,191,.86) 55%,rgba(167,139,250,.9));
+    color:#04121a;font-weight:650;
+    box-shadow:0 10px 34px rgba(34,211,238,.26);
+  }
+  .btn.primary:hover{box-shadow:0 16px 46px rgba(34,211,238,.36)}
+  .btn .arrow{transition:transform .22s var(--ease)}
+  .btn:hover .arrow{transform:translateX(3px)}
+
+  .hero-meta{
+    margin-top:46px;display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;letter-spacing:.08em;color:var(--dim);
+  }
+  .hero-meta span{display:inline-flex;align-items:center;gap:8px}
+  .hero-meta i{width:5px;height:5px;border-radius:50%;background:var(--teal);opacity:.8;font-style:normal}
+
+  /* ============ 区块标题 ============ */
+  .section{padding:clamp(48px,7vw,84px) 0;position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:34px;flex-wrap:wrap}
+  .sec-head h2{
+    margin:0;font-size:clamp(22px,3.6vw,30px);letter-spacing:-.01em;font-weight:650;
+  }
+  .sec-head .idx{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;letter-spacing:.18em;color:var(--cyan);opacity:.85;
+  }
+  .sec-head .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line-strong),transparent)}
+
+  /* ============ 能力卡片 ============ */
+  .grid{
+    display:grid;gap:18px;
+    grid-template-columns:repeat(auto-fit,minmax(248px,1fr));
+  }
+  .card{
+    position:relative;
+    padding:26px 24px 28px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:var(--panel);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    overflow:hidden;
+    transition:transform .28s var(--ease),border-color .28s,box-shadow .28s;
+    opacity:0;transform:translateY(18px);
+  }
+  .card.in{opacity:1;transform:none}
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(360px 160px at var(--mx,50%) var(--my,0%),rgba(34,211,238,.12),transparent 70%);
+    opacity:0;transition:opacity .3s;
+  }
+  .card:hover{transform:translateY(-5px);border-color:var(--line-strong);box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(34,211,238,.10)}
+  .card:hover::before{opacity:1}
+  .card .num{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;letter-spacing:.14em;color:var(--dim);
+  }
+  .card .icon{
+    margin:18px 0 16px;width:44px;height:44px;border-radius:12px;
+    display:grid;place-items:center;
+    border:1px solid var(--line-strong);
+    background:linear-gradient(160deg,rgba(34,211,238,.14),rgba(167,139,250,.08));
+    color:var(--cyan);
+  }
+  .card .icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .card h3{margin:0 0 10px;font-size:17px;font-weight:640;letter-spacing:.01em}
+  .card p{margin:0;font-size:14px;color:var(--muted);line-height:1.75}
+  .card .tag{
+    display:inline-block;margin-top:16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;letter-spacing:.1em;color:var(--teal);opacity:.75;
+  }
+
+  /* ============ 底部 ============ */
+  footer{
+    position:relative;z-index:1;
+    margin-top:clamp(40px,7vw,72px);
+    border-top:1px solid var(--line);
+    padding:44px 0 34px;
+    background:linear-gradient(to top,rgba(10,14,20,.9),transparent);
+  }
+  .foot-grid{
+    display:grid;gap:26px;
+    grid-template-columns:1.2fr 1fr 1fr;
+    align-items:start;
+  }
+  .foot-title{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:0 0 12px;
+  }
+  footer a.link{color:var(--muted);border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+  footer a.link:hover{color:var(--cyan);border-color:rgba(34,211,238,.45)}
+  .foot-note{font-size:13px;color:var(--dim);margin:0}
+  .copy{
+    margin-top:34px;padding-top:18px;border-top:1px solid rgba(120,200,255,.08);
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;
+    font-size:12px;color:var(--dim);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;
+  }
+
+  /* ============ 提示条（占位链接用） ============ */
+  .toast{
+    position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);
+    z-index:50;padding:12px 20px;border-radius:999px;
+    border:1px solid var(--line-strong);background:rgba(10,16,22,.96);
+    color:var(--text);font-size:14px;white-space:nowrap;
+    box-shadow:0 18px 50px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ============ 响应式 ============ */
+  @media (max-width:820px){
+    .nav nav a:not(.btn-mini){display:none}
+    .foot-grid{grid-template-columns:1fr;gap:22px}
+    .hero{padding-top:clamp(52px,14vw,88px)}
+  }
+  @media (max-width:520px){
+    .wrap,.nav{padding-left:18px;padding-right:18px}
+    .card{padding:22px 18px 24px}
+    .btn{width:100%;justify-content:center}
+    .hero-meta{font-size:11px;gap:8px 16px}
+    .brand-logo{height:32px}
+    .hero-logo{height:92px;margin-bottom:20px}
+  }
+
+  /* ============ 动效降级 ============ */
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .bg-glow{animation:none}
+    .pulse{animation:none}
+    .hero-logo{animation:none}
+    .card{opacity:1;transform:none;transition:none}
+    .btn:hover,.card:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="nav" id="top">
+  <a class="brand" href="#top" aria-label="TVEP 信价协议 首页">
+    <img class="brand-logo" src="logo.png" alt="TVEP 信价协议 标识" width="40" height="40" decoding="async">
+    <span>TVEP<span class="sep">/</span>Core</span>
+  </a>
+  <nav>
+    <a href="#capabilities">核心能力</a>
+    <!-- TODO: 部署前把 href 换成真实仓库地址 -->
+    <a class="btn-mini" href="#" data-placeholder="gitee">开源仓库</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ================= 首屏 ================= -->
+  <section class="hero wrap">
+    <img class="hero-logo" src="logo.png" alt="TVEP 信价协议 金镶玉标识" width="120" height="120" fetchpriority="high" decoding="async">
+    <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Trustworthy Value Entitlement Protocol</p>
+    <h1>TVEP <span class="grad">信价协议</span></h1>
+    <p class="en">Trustworthy Value Entitlement Protocol</p>
+    <p class="sub">面向智能体经济的资源消耗可信计量、确权与安全结算协议</p>
+    <p class="lead">让智能体的每一次资源消耗与自主决策，都能被可信地记录、安全地管控、公平地结算。</p>
+
+    <div class="cta">
+      <a class="btn primary" href= "https://gitee.com/shenzhen-renaijiao-network_0/tvep" target="_blank"  ...>Gitee 开源仓库</a>>查看开源仓库 <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn" href="#capabilities">核心能力</a>
+    </div>
+
+    <div class="hero-meta">
+      <span><i aria-hidden="true"></i>可信计量</span>
+      <span><i aria-hidden="true"></i>确权归属</span>
+      <span><i aria-hidden="true"></i>安全结算</span>
+      <span><i aria-hidden="true"></i>Open Core · Apache-2.0</span>
+    </div>
+  </section>
+
+  <!-- ================= 核心能力 ================= -->
+  <section class="section wrap" id="capabilities">
+    <div class="sec-head">
+      <span class="idx">01 / CAPABILITIES</span>
+      <h2>核心能力</h2>
+      <span class="rule" aria-hidden="true"></span>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <span class="num">01</span>
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9.5 12.2l1.9 1.9 3.4-3.6"/></svg>
+        </div>
+        <h3>底层信任锚定</h3>
+        <p>基于硬件信任根（PUF）的唯一身份标识与决策归属追溯。</p>
+        <span class="tag">IDENTITY · ATTRIBUTION</span>
+      </article>
+
+      <article class="card">
+        <span class="num">02</span>
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 018 0V10"/><path d="M12 14v2.5"/></svg>
+        </div>
+        <h3>运行时安全控制</h3>
+        <p>声明式权限白名单与动态风险拦截，杜绝合法越权。</p>
+        <span class="tag">RUNTIME · GUARD</span>
+      </article>
+
+      <article class="card">
+        <span class="num">03</span>
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 8H5a2 2 0 00-2 2v3a2 2 0 002 2h2"/><path d="M17 8h2a2 2 0 012 2v3a2 2 0 01-2 2h-2"/><path d="M9 12h6"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/></svg>
+        </div>
+        <h3>可信计量与存证</h3>
+        <p>只追加哈希链审计，断电不丢失。</p>
+        <span class="tag">APPEND-ONLY · HASH CHAIN</span>
+      </article>
+
+      <article class="card">
+        <span class="num">04</span>
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M7 7l-3 6h6L7 7z"/><path d="M17 7l-3 6h6l-3-6z"/></svg>
+        </div>
+        <h3>中立多边结算</h3>
+        <p>跨主体资源自动分账，填补 AI 结算层空白。</p>
+        <span class="tag">SETTLEMENT · MULTI-PARTY</span>
+      </article>
+    </div>
+  </section>
+</main>
+
+<!-- ================= 底部 ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <p class="foot-title">Protocol</p>
+        <p class="foot-note">TVEP 信价协议<br>Trustworthy Value Entitlement Protocol</p>
+      </div>
+      <div>
+        <p class="foot-title">Open Source</p>
+        <<p class="foot-note"><a class="link" href="https://gitee.com/shenzhen-renaijiao-network_0/tvep" target="_blank">Gitee 开源仓库</a></p>
+      </div>
+      <div>
+        <p class="foot-title">Contact</p>
+        <p class="foot-note"><a class="link" href="mailto:renaijiao_2026@qq.com">renaijiao_2026@qq.com</a></p>
+      </div>
+    </div>
+
+    <div class="copy">
+      <span>Copyright © 2026 深圳仁爱娇网络科技有限公司</span>
+      <span>本站所述能力含规划中部分，具体以开源仓库文档为准。</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 1. 滚动进入：卡片渐显 ---------- */
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    cards.forEach(function (el) { el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.18, rootMargin: "0px 0px -8% 0px" });
+    cards.forEach(function (el, i) {
+      el.style.transitionDelay = (i * 70) + "ms";
+      io.observe(el);
+    });
+  }
+
+  /* ---------- 2. 卡片内的光标追踪光斑 ---------- */
+  if (!reduceMotion && window.matchMedia("(hover: hover)").matches) {
+    cards.forEach(function (card) {
+      card.addEventListener("pointermove", function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
+        card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100) + "%");
+      });
+    });
+  }
+
+  /* ---------- 3. 首屏光晕随指针微移 ---------- */
+  var glow = document.querySelector(".bg-glow");
+  if (glow && !reduceMotion && window.matchMedia("(hover: hover)").matches) {
+    var tx = 0, ty = 0, cx = 0, cy = 0, raf = null;
+    window.addEventListener("pointermove", function (e) {
+      tx = (e.clientX / window.innerWidth - 0.5) * 26;
+      ty = (e.clientY / window.innerHeight - 0.5) * 18;
+      if (!raf) raf = requestAnimationFrame(loop);
+    });
+    function loop() {
+      cx += (tx - cx) * 0.06;
+      cy += (ty - cy) * 0.06;
+      glow.style.transform = "translate3d(" + cx.toFixed(2) + "px," + cy.toFixed(2) + "px,0)";
+      raf = (Math.abs(tx - cx) > 0.2 || Math.abs(ty - cy) > 0.2) ? requestAnimationFrame(loop) : null;
+    }
+  }
+
+  /* ---------- 4. 占位链接：点击给出明确提示，而不是跳到页顶 ---------- */
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+  }
+
+
+
+  /* ---------- 5. 邮箱点击：复制并提示（失败则交给 mailto） ---------- */
+  var mail = document.querySelector('a[href^="mailto:"]');
+  if (mail && navigator.clipboard) {
+    mail.addEventListener("click", function () {
+      var addr = mail.getAttribute("href").replace("mailto:", "");
+      navigator.clipboard.writeText(addr).then(function () {
+        showToast("邮箱已复制：" + addr);
+      }).catch(function () { /* 忽略：交给默认 mailto 行为 */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>

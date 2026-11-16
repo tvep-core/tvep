@@ -1,0 +1,274 @@
+{
+    "spdxVersion":  "SPDX-2.3",
+    "dataLicense":  "CC0-1.0",
+    "SPDXID":  "SPDXRef-DOCUMENT",
+    "name":  "tvep-sbom",
+    "documentNamespace":  "https://gitee.com/shenzhen-renaijiao-network_0/tvep/sbom/20261115T130844Z",
+    "creationInfo":  {
+                         "created":  "2026-11-15T13:08:44Z",
+                         "creators":  [
+                                          "Tool: scripts/gen_sbom.ps1"
+                                      ],
+                         "comment":  "Generated from the Go module graph (go list -m all). No checksums; licenses NOASSERTION."
+                     },
+    "packages":  [
+                     {
+                         "SPDXID":  "SPDXRef-Package-tvep",
+                         "name":  "tvep",
+                         "versionInfo":  "devel",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "main module (this repository)"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-aclements-go-moremath",
+                         "name":  "github.com/aclements/go-moremath",
+                         "versionInfo":  "v0.0.0-20210112150236-f10218a38794",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-davecgh-go-spew",
+                         "name":  "github.com/davecgh/go-spew",
+                         "versionInfo":  "v1.1.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-inconshreveable-mousetrap",
+                         "name":  "github.com/inconshreveable/mousetrap",
+                         "versionInfo":  "v1.1.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-pmezard-go-difflib",
+                         "name":  "github.com/pmezard/go-difflib",
+                         "versionInfo":  "v1.0.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-spf13-cobra",
+                         "name":  "github.com/spf13/cobra",
+                         "versionInfo":  "v1.10.2",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-spf13-pflag",
+                         "name":  "github.com/spf13/pflag",
+                         "versionInfo":  "v1.0.10",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-github.com-stretchr-testify",
+                         "name":  "github.com/stretchr/testify",
+                         "versionInfo":  "v1.11.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-go.etcd.io-bbolt",
+                         "name":  "go.etcd.io/bbolt",
+                         "versionInfo":  "v1.5.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-go.etcd.io-gofail",
+                         "name":  "go.etcd.io/gofail",
+                         "versionInfo":  "v0.2.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-golang.org-x-mod",
+                         "name":  "golang.org/x/mod",
+                         "versionInfo":  "v0.27.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-golang.org-x-perf",
+                         "name":  "golang.org/x/perf",
+                         "versionInfo":  "v0.0.0-20250813145418-2f7363a06fe1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-golang.org-x-sync",
+                         "name":  "golang.org/x/sync",
+                         "versionInfo":  "v0.20.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-golang.org-x-sys",
+                         "name":  "golang.org/x/sys",
+                         "versionInfo":  "v0.45.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-golang.org-x-tools",
+                         "name":  "golang.org/x/tools",
+                         "versionInfo":  "v0.36.0",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     },
+                     {
+                         "SPDXID":  "SPDXRef-Package-gopkg.in-yaml.v3",
+                         "name":  "gopkg.in/yaml.v3",
+                         "versionInfo":  "v3.0.1",
+                         "downloadLocation":  "NOASSERTION",
+                         "filesAnalyzed":  false,
+                         "licenseConcluded":  "NOASSERTION",
+                         "licenseDeclared":  "NOASSERTION",
+                         "copyrightText":  "NOASSERTION",
+                         "comment":  "go module dependency"
+                     }
+                 ],
+    "relationships":  [
+                          {
+                              "spdxElementId":  "SPDXRef-DOCUMENT",
+                              "relationshipType":  "DESCRIBES",
+                              "relatedSpdxElement":  "SPDXRef-Package-tvep"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-aclements-go-moremath"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-davecgh-go-spew"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-inconshreveable-mousetrap"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-pmezard-go-difflib"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-spf13-cobra"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-spf13-pflag"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-github.com-stretchr-testify"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-go.etcd.io-bbolt"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-go.etcd.io-gofail"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-golang.org-x-mod"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-golang.org-x-perf"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-golang.org-x-sync"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-golang.org-x-sys"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-golang.org-x-tools"
+                          },
+                          {
+                              "spdxElementId":  "SPDXRef-Package-tvep",
+                              "relationshipType":  "DEPENDS_ON",
+                              "relatedSpdxElement":  "SPDXRef-Package-gopkg.in-yaml.v3"
+                          }
+                      ]
+}

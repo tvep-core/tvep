@@ -1,0 +1,30 @@
+# 构建产物
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# 运行时数据（审计库），不入库
+/data/
+
+# 审计库冷备副本与 manifest，不入库（见 scripts/backup_audit.ps1）
+/backup/
+
+# 证据包产物不入库（见 docs/evidence/README.md）
+# 只忽略采集产物，保留说明文件 README.md。
+/docs/evidence/*
+!/docs/evidence/README.md
+
+# 商业插件与闭源扩展不属于本仓库（见 docs/decisions.md 决策 3）。
+# 以下路径为本地残留，若已手工移出可整段删除。
+/plugins/split-basic/
+/plugins/risk-basic/
+/extensions/
+AGENTS.md
+report.csv
+docs/decisions.md
+docs/messaging-card.md
+docs/claims/
+.gotmp/
+/bin/
