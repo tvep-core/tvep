@@ -1,3 +1,7 @@
+> ⚠️ **安全与生产警告**：本项目为 v0.2.0-alpha 早期基础架构版本，仅供技术验证与架构参考。当前版本未包含完整的企业级安全加固（如 TLS、防重放等），请勿直接用于未经加固的公网生产环境。企业级高可用与合规套件将在后续商业版插件中提供。
+
+> **English**: TVEP is an open-source microkernel protocol for Agent security, trustworthy metering, and settlement.
+
 # TVEP 2.0 微内核（Open Core）
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -180,6 +184,16 @@ go run ./cmd/kernelctl -actor agent-card-007 -tokens 5000
 ```
 
 **环境要求**：Go ≥ **1.25.0**（bbolt v1.5.0 的要求，`go mod tidy` 已把 go 指令从 1.22 上调）。
+
+- **Docker 极速体验**：
+
+  ```powershell
+  docker build -t tvep .
+  docker run -p 8080:8080 -v "${PWD}\data:/app/data" tvep
+  ```
+
+  镜像内不含 `data/`（密钥与审计库在 `.gitignore` 中），因此需挂载宿主目录；否则 apiserver 因找不到 `-keys` 文件而退出。
+- **Python 快速接入**：详见 [examples/client_demo.py](examples/client_demo.py)
 
 ## 开发与验证
 
@@ -463,7 +477,6 @@ go run ./cmd/tamper -restore                 # 还原
 | [docs/architecture-security.md](docs/architecture-security.md) | 安全架构与可信执行设计（信任边界、哈希链、默认拒绝、威胁模型） |
 | [docs/decisions.md](docs/decisions.md) | 关键决策（含理由与反面风险） |
 | [docs/claim_map.md](docs/claim_map.md) | 权利要求 ↔ 代码模块映射（**权威版**） |
-| [docs/messaging-card.md](docs/messaging-card.md) | 口径卡（禁用语、场景话术） |
 | [docs/plugin-guide.md](docs/plugin-guide.md) | 插件接入指南 01–07（第三方开发者必读） |
 | [docs/ci.md](docs/ci.md) | 为什么没有云端 CI、本地门禁的限制与恢复条件 |
 | [docs/e2e_test_log.txt](docs/e2e_test_log.txt) | 端到端验证记录（真实输出，历史证据勿改） |
@@ -476,10 +489,6 @@ go run ./cmd/tamper -restore                 # 还原
 1. **v1.1**：本地 `pre-push` 门禁已上线（全量测试 + 四道闸门 + 文档一致性）；**暂无云端 CI**（原因与恢复条件见 [docs/ci.md](docs/ci.md)）；补 `cmd/kernelctl` 的插件热插拔最小实现。
 2. **v1.2**：审计留存期与归档、备份自动化（计划任务或服务）、`meta.count` 计数优化（当前启动为全表 O(n)）。
 3. **v2**：多进程写入串行化（审计服务化）；跨进程插件（RPC / WASM 选型）、策略注册扩展点、结算扩展点、凭证签发与验签。
-
-## 待核实
-
-- ~~模块名~~ 已定：`gitee.com/shenzhen-renaijiao-network_0/tvep`（与实际 Gitee 仓库地址一致，import 已全部同步）
 
 ## 许可证
 
