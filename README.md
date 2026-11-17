@@ -188,7 +188,16 @@ go run ./cmd/kernelctl -actor agent-card-007 -tokens 5000
 - **容器化**：仓库根目录提供 `Dockerfile`。**当前未在本地验证**（验证环境未安装 Docker），
   使用前请自行确认两点：镜像内不含 `data/`，需挂载宿主目录；`-keys` 指向挂载后的路径。
   验证通过后会在此补充完整命令。
-- **Python 快速接入**：详见 [examples/client_demo.py](examples/client_demo.py)
+- **原生 HTTP 验证**（已实测，无需第三方库）：
+
+  ```powershell
+  go run ./cmd/apiserver -keys .\data\api-keys.json    # 另开窗口
+  Invoke-RestMethod http://127.0.0.1:8080/api/v1/health | Format-List
+  ```
+
+  实测输出见 [docs/e2e_test_log.txt](docs/e2e_test_log.txt) 第十五节。
+- **Python 快速接入**：示例见 [examples/client_demo.py](examples/client_demo.py)（需 `requests`）。
+  **该脚本未经验证**：验证环境的 Python 无法运行，接口本身已由上面的 PowerShell 请求验证。
 
 ## 开发与验证
 
