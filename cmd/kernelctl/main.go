@@ -57,7 +57,7 @@ func main() {
 	verifyOnly := flag.Bool("verify-only", false, "只打开审计库并校验哈希链，不写入任何事件（备份校验用）")
 	jsonOut := flag.Bool("json", false, "配合 -verify-only：输出结构化 JSON 报告（合规证据用；非 JSON 内容一律不打印）")
 	mode := flag.String("mode", "scenarios", "运行模式：scenarios=《阿娇的一天》五场景（默认）｜core=内核链路演示")
-	scenario := flag.String("scenario", "", "运行外部消费方场景：qoder=多智能体协同（单层委托拦截 + 事件回流 + Token 计量）")
+	scenario := flag.String("scenario", "", "运行外部消费方场景：multiagent=多智能体协同（单层委托拦截 + 事件回流 + Token 计量）")
 	flag.Parse()
 
 	if *verifyOnly {
@@ -75,17 +75,17 @@ func main() {
 		os.Exit(2)
 	}
 
-	// 外部消费方场景：只使用三端口 + policy，不改内核（见 qoder.go 顶部边界声明）。
+	// 外部消费方场景：只使用三端口 + policy，不改内核（见 multi_agent.go 顶部边界声明）。
 	if *scenario != "" {
 		switch *scenario {
-		case "qoder":
-			if err := runQoder(context.Background(), *dataPath); err != nil {
+		case "multiagent":
+			if err := runMultiAgent(context.Background(), *dataPath); err != nil {
 				fmt.Fprintf(os.Stderr, "\n[FAIL] %v\n", err)
 				os.Exit(1)
 			}
 			return
 		default:
-			fmt.Fprintf(os.Stderr, "[FAIL] 未知 -scenario=%q，可选：qoder\n", *scenario)
+			fmt.Fprintf(os.Stderr, "[FAIL] 未知 -scenario=%q，可选：multiagent\n", *scenario)
 			os.Exit(2)
 		}
 	}

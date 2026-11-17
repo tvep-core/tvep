@@ -614,11 +614,16 @@ f81d9c04766f / e181a5ffe0bc），说明两次提交描述的是同一库状态�
 一句话结论：**吊销状态从"只能信任数据库"变成了"可以被独立校验"**，
 但它距离分案 3 权 9 的"区块链吊销列表"仍有一步：我们用的是一条本地哈希链，不是链网络。
 
-十四、Qoder 多智能体协同场景（外部消费者，2026-11-13）
+十四、多智能体协同场景（外部消费者，2026-11-13）
 --------------------
+【历史记录】本节保留 2026-11-13 的原始执行输出，其中主体标识与动作名沿用当时的场景名
+（`agent-qoder-*`、`qoder.*`）。该场景已于 2026-11-17 更名为 `multiagent`
+（文件 `cmd/kernelctl/multi_agent.go`，入口 `-scenario multiagent`）；
+**下列终端原文未做任何替换，以免改动已发生事实的记录。**
+
 目的：验证**不改内核一行**的前提下，外部消费者能否完成
 「单层委托拦截 + 事件回流 + Token 计量 + 默认拒绝」。
-场景代码：`cmd/kernelctl/qoder.go`（`cmd/` 下，非 `kernel/`）；入口 `-scenario qoder`。
+场景代码：`cmd/kernelctl/multi_agent.go`（`cmd/` 下，非 `kernel/`）；入口 `-scenario multiagent`。
 
 执行：
   git rev-parse --short HEAD         -> 【待补：已执行，原文未随附】
@@ -686,7 +691,7 @@ f81d9c04766f / e181a5ffe0bc），说明两次提交描述的是同一库状态�
 结论：
 - 能力定性：**外部消费者在不修改内核的前提下，可完成单层委托拦截、事件回流与 Token 计量**；
   三端口（identity/metering/audit）+ `policy.Authorize` 足以支撑，**契约无需扩展**。
-- 架构定性：**委托深度是业务规则，落在场景层**（`cmd/kernelctl/qoder.go`），不进内核。
+- 架构定性：**委托深度是业务规则，落在场景层**（`cmd/kernelctl/multi_agent.go`），不进内核。
   计量写入走宿主侧 `metering.Ledger.Record`（端口 `MeteringPort` 仍只读），
   符合"被计费方不能写计量"的约束。
 - 事件构成可复核：新增 6 条 = 1 条 `qoder.policy.authorize`(deny)

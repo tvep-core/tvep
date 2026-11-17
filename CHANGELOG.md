@@ -11,17 +11,17 @@
 
 ### Added
 
-- **`cmd/kernelctl -scenario qoder`** —— 多智能体协同场景（外部消费者视角）：
+- **`cmd/kernelctl -scenario multiagent`** —— 多智能体协同场景（外部消费者视角）：
   单层委托拦截（一级放行 / 二级拒绝，理由码 `delegation_depth_exceeded`）、
-  事件回流（`qoder.evt.backflow`，含 from/to/tokens/verdict）、
+  事件回流（`multiagent.evt.backflow`，含 from/to/tokens/verdict）、
   Token 计量（3 条消耗事实、幂等去重、按主体聚合 2300）、默认拒绝（未 `Permit` 即拦）。
-  **未修改 `kernel/` 任何一行**；委托深度规则落在场景层 `cmd/kernelctl/qoder.go`。
-- **`cmd/kernelctl/qoder_test.go`** —— 3 个测试把场景固化为可执行断言：
-  默认拒绝 / 单层放行 / 二级拦截（`TestQoderScenarioOutcomes`）、
-  计量合计 2300（`TestQoderMeteringAggregation`）、
-  每次运行固定新增 6 条事件且可重复（`TestQoderEventDeltaIsStable`）。
+  **未修改 `kernel/` 任何一行**；委托深度规则落在场景层 `cmd/kernelctl/multi_agent.go`。
+- **`cmd/kernelctl/multi_agent_test.go`** —— 3 个测试把场景固化为可执行断言：
+  默认拒绝 / 单层放行 / 二级拦截（`TestMultiAgentScenarioOutcomes`）、
+  计量合计 2300（`TestMultiAgentMeteringAggregation`）、
+  每次运行固定新增 6 条事件且可重复（`TestMultiAgentEventDeltaIsStable`）。
   → 测试覆盖 **8/11 → 11/11 包（全满贯）**，测试函数 **99 → 123**。
-- **`docs/e2e_test_log.txt` §14** —— Qoder 场景终端原文
+- **`docs/e2e_test_log.txt` §14** —— 多智能体协同场景终端原文
   + 逐项核对表 + 架构边界说明（含"内核无委托概念"的明确声明）。
 
 ### Changed

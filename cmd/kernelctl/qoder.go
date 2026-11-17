@@ -1,6 +1,6 @@
 package main
 
-// qoder.go —— 多智能体协同场景（外部消费者视角）。
+// multi_agent.go —— 多智能体协同场景（外部消费者视角）。
 //
 // 约束：本文件不修改 kernel/ 任何一行，仅作为 contract 的消费方使用三端口：
 //   - IdentityPort：注册主体、查归属（OwnerOf）
@@ -31,19 +31,19 @@ import (
 )
 
 const (
-	// qoderPlugin 模拟"接入方桥接插件"的名字：所有裁决都以它为主体申请权限。
+	// multiagentPlugin 模拟"接入方桥接插件"的名字：所有裁决都以它为主体申请权限。
 	// 默认拒绝：不 Permit 就什么都做不了。
-	qoderPlugin = "qoder-bridge"
+	multiagentPlugin = "multiagent-bridge"
 
 	// maxDelegationDepth 单层委托：只允许 orchestrator 直接委托一级。
 	maxDelegationDepth = 1
 )
 
-// qoderResult 汇总一次场景运行的关键裁决结果。
+// multiagentResult 汇总一次场景运行的关键裁决结果。
 //
-// 需要该结构的原因：runQoder 只返回 error，而"默认拒绝生效""二级委托被拦截"都是**正常路径**
+// 需要该结构的原因：runMultiAgent 只返回 error，而"默认拒绝生效""二级委托被拦截"都是**正常路径**
 // （不返回错误）。没有这个结构，测试只能靠解析 stdout——那是最脆弱的断言方式。
-type qoderResult struct {
+type multiagentResult struct {
 	DefaultDeny      bool // 未 Permit 时是否被拒
 	Level1Allowed    bool // orch → coder 是否放行
 	Level1ReviewerOK bool // orch → reviewer 是否放行
@@ -55,13 +55,13 @@ type qoderResult struct {
 	EventsAfter      int
 }
 
-// lastQoderResult 保存最近一次场景运行结果，供测试断言（测试串行执行，无并发写）。
-var lastQoderResult qoderResult
+// lastMultiAgentResult 保存最近一次场景运行结果，供测试断言（测试串行执行，无并发写）。
+var lastMultiAgentResult multiagentResult
 
-// runQoder 是 `-scenario qoder` 的入口。
-func runQoder(ctx context.Context, dataPath string) error {
+// runMultiAgent 是 `-scenario multiagent` 的入口。
+func runMultiAgent(ctx context.Context, dataPath string) error {
 	started := time.Now().UTC()
-	var res qoderResult
+	var res multiagentResult
 
 	// ---------- 0. 装配（与 core 场景相同的宿主装配方式） ----------
 	section("0. 装载内核（只做端口转发，无业务逻辑）")
@@ -91,25 +91,25 @@ func runQoder(ctx context.Context, dataPath string) error {
 		DisplayName: "深圳仁爱娇网络科技有限公司", IssuedAt: started,
 	}
 	developer := contract.Actor{
-		ID: "dev-qoder", Kind: contract.ActorDeveloper,
+		ID: "dev-multiagent", Kind: contract.ActorDeveloper,
 		Owner: enterprise.ID, DisplayName: "接入方开发团队", IssuedAt: started,
 	}
 	orchestrator := contract.Actor{
-		ID: "agent-qoder-orch", Kind: contract.ActorAgent,
-		Owner: developer.ID, DisplayName: "Qoder 主控", IssuedAt: started,
+		ID: "agent-multiagent-orch", Kind: contract.ActorAgent,
+		Owner: developer.ID, DisplayName: "MultiAgent 主控", IssuedAt: started,
 	}
 	coder := contract.Actor{
-		ID: "agent-qoder-coder", Kind: contract.ActorAgent,
-		Owner: orchestrator.ID, DisplayName: "Qoder 编码 Agent", IssuedAt: started,
+		ID: "agent-multiagent-coder", Kind: contract.ActorAgent,
+		Owner: orchestrator.ID, DisplayName: "MultiAgent 编码 Agent", IssuedAt: started,
 	}
 	reviewer := contract.Actor{
-		ID: "agent-qoder-reviewer", Kind: contract.ActorAgent,
-		Owner: orchestrator.ID, DisplayName: "Qoder 评审 Agent", IssuedAt: started,
+		ID: "agent-multiagent-reviewer", Kind: contract.ActorAgent,
+		Owner: orchestrator.ID, DisplayName: "MultiAgent 评审 Agent", IssuedAt: started,
 	}
 	// helper 只用于演示"二级委托"，故意把它挂在 coder 之下。
 	helper := contract.Actor{
-		ID: "agent-qoder-helper", Kind: contract.ActorAgent,
-		Owner: coder.ID, DisplayName: "Qoder 辅助 Agent（用于越权演示）", IssuedAt: started,
+		ID: "agent-multiagent-helper", Kind: contract.ActorAgent,
+		Owner: coder.ID, DisplayName: "MultiAgent 辅助 Agent（用于越权演示）", IssuedAt: started,
 	}
 
 	for _, a := range []contract.Actor{enterprise, developer, orchestrator, coder, reviewer, helper} {
@@ -130,7 +130,7 @@ func runQoder(ctx context.Context, dataPath string) error {
 	section("2. 权限：默认拒绝，显式 Permit")
 	// 先证明"没授权就拦"。
 	before2 := k.pol.Authorize(ctx, policy.Request{
-		PluginName: qoderPlugin, Permission: contract.PermIdentityRead,
+		PluginName: multiagentPlugin, Permission: contract.PermIdentityRead,
 		ActorID: orchestrator.ID, Action: "agent.delegate", Resource: string(coder.ID),
 	})
 	fmt.Printf("未授权时求委托：allow=%v reason=%s（正确：默认拒绝）\n", before2.Allow, before2.ReasonCode)
@@ -139,15 +139,15 @@ func runQoder(ctx context.Context, dataPath string) error {
 	}
 	res.DefaultDeny = true
 	if err := k.aud.Append(ctx, contract.AuditEvent{
-		Stage: contract.StagePolicy, Action: "qoder.policy.authorize",
-		ActorID: orchestrator.ID, Subject: qoderPlugin, Outcome: "deny",
+		Stage: contract.StagePolicy, Action: "multiagent.policy.authorize",
+		ActorID: orchestrator.ID, Subject: multiagentPlugin, Outcome: "deny",
 		ReasonCode: before2.ReasonCode,
 		Detail:     map[string]string{"phase": "before_permit"},
 	}); err != nil {
 		return err
 	}
 
-	if err := k.pol.Permit(qoderPlugin,
+	if err := k.pol.Permit(multiagentPlugin,
 		contract.PermIdentityRead, contract.PermMeteringRead, contract.PermAuditWrite); err != nil {
 		return fmt.Errorf("授予权限失败：%w", err)
 	}
@@ -160,7 +160,7 @@ func runQoder(ctx context.Context, dataPath string) error {
 	delegate := func(parent, child contract.ActorID, purpose string) (bool, string) {
 		// (a) 先过契约权限门
 		d := k.pol.Authorize(ctx, policy.Request{
-			PluginName: qoderPlugin, Permission: contract.PermIdentityRead,
+			PluginName: multiagentPlugin, Permission: contract.PermIdentityRead,
 			ActorID: parent, Action: "agent.delegate", Resource: string(child),
 		})
 		if !d.Allow {
@@ -208,18 +208,18 @@ func runQoder(ctx context.Context, dataPath string) error {
 		})
 	}
 
-	if err := record(coder.ID, 1200, "qwen-max", "qoder-coder-run-1"); err != nil {
+	if err := record(coder.ID, 1200, "qwen-max", "multiagent-coder-run-1"); err != nil {
 		return fmt.Errorf("记录 coder 消耗失败：%w", err)
 	}
-	if err := record(reviewer.ID, 800, "qwen-max", "qoder-reviewer-run-1"); err != nil {
+	if err := record(reviewer.ID, 800, "qwen-max", "multiagent-reviewer-run-1"); err != nil {
 		return fmt.Errorf("记录 reviewer 消耗失败：%w", err)
 	}
-	if err := record(orchestrator.ID, 300, "qwen-max", "qoder-orch-run-1"); err != nil {
+	if err := record(orchestrator.ID, 300, "qwen-max", "multiagent-orch-run-1"); err != nil {
 		return fmt.Errorf("记录 orch 消耗失败：%w", err)
 	}
 
 	// 幂等：同 key 重放不得二次计费
-	err = record(coder.ID, 1200, "qwen-max", "qoder-coder-run-1")
+	err = record(coder.ID, 1200, "qwen-max", "multiagent-coder-run-1")
 	if err == nil {
 		return errors.New("幂等去重失效：同 IdempotencyKey 被重复计费")
 	}
@@ -242,7 +242,7 @@ func runQoder(ctx context.Context, dataPath string) error {
 		{reviewer.ID, orchestrator.ID, 800, "pass_with_notes"},
 	} {
 		if err := k.aud.Append(ctx, contract.AuditEvent{
-			Stage: contract.StagePlugin, Action: "qoder.evt.backflow",
+			Stage: contract.StagePlugin, Action: "multiagent.evt.backflow",
 			ActorID: b.from, Subject: string(b.to), Outcome: "ok",
 			Detail: map[string]string{
 				"from": string(b.from), "to": string(b.to),
@@ -279,8 +279,8 @@ func runQoder(ctx context.Context, dataPath string) error {
 	res.EventsAfter = after
 	fmt.Printf("哈希链：通过\n")
 	fmt.Printf("审计事件：%d → %d（新增 %d 条）\n", before, after, after-before)
-	lastQoderResult = res
-	fmt.Println("\n[OK] Qoder 场景通过：单层委托拦截生效、消耗幂等、回流留痕、链自洽")
+	lastMultiAgentResult = res
+	fmt.Println("\n[OK] MultiAgent 场景通过：单层委托拦截生效、消耗幂等、回流留痕、链自洽")
 	fmt.Println("     说明：委托深度是业务规则（实现在本场景层）；内核未改动一行。")
 	return nil
 }
@@ -292,7 +292,7 @@ func writeDelegationAudit(
 ) {
 	_ = k.aud.Append(ctx, contract.AuditEvent{
 		Stage:      contract.StagePolicy,
-		Action:     "qoder.delegate",
+		Action:     "multiagent.delegate",
 		ActorID:    parent,
 		Subject:    string(child),
 		Outcome:    outcome,
