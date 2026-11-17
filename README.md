@@ -185,14 +185,9 @@ go run ./cmd/kernelctl -actor agent-card-007 -tokens 5000
 
 **环境要求**：Go ≥ **1.25.0**（bbolt v1.5.0 的要求，`go mod tidy` 已把 go 指令从 1.22 上调）。
 
-- **Docker 极速体验**：
-
-  ```powershell
-  docker build -t tvep .
-  docker run -p 8080:8080 -v "${PWD}\data:/app/data" tvep
-  ```
-
-  镜像内不含 `data/`（密钥与审计库在 `.gitignore` 中），因此需挂载宿主目录；否则 apiserver 因找不到 `-keys` 文件而退出。
+- **容器化**：仓库根目录提供 `Dockerfile`。**当前未在本地验证**（验证环境未安装 Docker），
+  使用前请自行确认两点：镜像内不含 `data/`，需挂载宿主目录；`-keys` 指向挂载后的路径。
+  验证通过后会在此补充完整命令。
 - **Python 快速接入**：详见 [examples/client_demo.py](examples/client_demo.py)
 
 ## 开发与验证
