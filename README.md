@@ -185,9 +185,10 @@ go run ./cmd/kernelctl -actor agent-card-007 -tokens 5000
 
 **环境要求**：Go ≥ **1.25.0**（bbolt v1.5.0 的要求，`go mod tidy` 已把 go 指令从 1.22 上调）。
 
-- **容器化**：仓库根目录提供 `Dockerfile`。**当前未在本地验证**（验证环境未安装 Docker），
-  使用前请自行确认两点：镜像内不含 `data/`，需挂载宿主目录；`-keys` 指向挂载后的路径。
-  验证通过后会在此补充完整命令。
+- **容器化**：仓库根目录提供 `Dockerfile`。**待有 Docker 环境的贡献者测试**；
+  测试前已知两点：镜像内不含 `data/`，需挂载宿主目录；`-keys` 需指向挂载后的路径。
+  验证方法见 [CONTRIBUTING.md](CONTRIBUTING.md)，验证通过后在此补充命令。
+- **完整接入教程**：见 [docs/developer-guide.md](docs/developer-guide.md)（Python / TS / Java 开发者可从第三章开始读）。
 - **原生 HTTP 验证**（已实测，无需第三方库）：
 
   ```powershell
@@ -477,6 +478,7 @@ go run ./cmd/tamper -restore                 # 还原
 
 | 文档 | 内容 |
 |---|---|
+| [docs/developer-guide.md](docs/developer-guide.md) | 开发者指南：非 Go 开发者如何接入（HTTP）、Go 如何写插件、Open Core 边界（六章） |
 | [docs/architecture.md](docs/architecture.md) | 架构说明与状态边界 |
 | [docs/architecture-security.md](docs/architecture-security.md) | 安全架构与可信执行设计（信任边界、哈希链、默认拒绝、威胁模型） |
 | [docs/decisions.md](docs/decisions.md) | 关键决策（含理由与反面风险） |
