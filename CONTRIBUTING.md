@@ -64,7 +64,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\check_plugin_guide.ps1
 > `pwsh` 是另装的 PowerShell 7，本项目不假设你装过。
 > `-ExecutionPolicy Bypass` 不可省（默认策略会拒绝执行本地 `.ps1`）。
 
-`check_plugin_guide.ps1` 的四道闸门：
+`check_plugin_guide.ps1` 的五道闸门：
 
 | 闸门 | 内容 | 你该做什么 |
 |---|---|---|
@@ -72,6 +72,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\check_plugin_guide.ps1
 | 2 | 指南相关包的测试 | 修到全绿 |
 | 3 | `pluginhost` 闭环（`events=3` / `chain=ok`） | 别改坏 `Close` 幂等 |
 | 4 | **文档与代码一致性** | **改了源码就同步改 `docs/plugin-guide.md`** |
+| 5 | **Markdown 死链检测**（`cmd/linkcheck`） | 重命名/删除文件后，同步修掉指向它的链接 |
 
 > 闸门 4 是硬性的：它检查源码里的 6 个关键代码行是否也出现在指南里。
 >

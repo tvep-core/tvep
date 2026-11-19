@@ -26,7 +26,7 @@
 - **`cmd/linkcheck`** —— Markdown 死链检查工具（`go run ./cmd/linkcheck`）：扫描全部 `*.md`，
   校验 `[文本](相对路径)` 指向的文件是否存在；跳过外链、纯锚点与代码围栏；
   退出码 0/1/2 可直接用于门禁。5 个测试覆盖死链检出、围栏与外链跳过、目录目标。
-  替代此前因 PowerShell 字符串插值报错而停用的脚本版实现（`scripts/check_plugin_guide.ps1` 的 gate 5 已注释）。
+  替代此前因 PowerShell 字符串插值报错而停用的脚本版实现；`check_plugin_guide.ps1` 的 gate 5 现直接调用本工具。
   → 测试覆盖 **11/11 → 12/12 包（全满贯）**，测试函数 **123 → 128**。
 
 ### Changed
