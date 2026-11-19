@@ -45,6 +45,22 @@ Invoke-RestMethod http://127.0.0.1:8080/api/v1/health | Format-List
 
 看到 `status : ok` 即成功。实测输出见 [e2e_test_log.txt](e2e_test_log.txt) 第十五节。
 
+#### 启动自检：先确认端口在监听
+
+客户端报 `ConnectionRefused` / `WinError 10061`（"由于目标计算机积极拒绝"）时，
+**99% 是 apiserver 没在运行**，不是客户端问题。先查端口：
+
+```powershell
+Get-NetTCPConnection -LocalPort 8080 -State Listen |
+  Select-Object LocalAddress, LocalPort, OwningProcess
+```
+
+- **有记录** → 服务在监听，问题在客户端（URL / 端口 / 防火墙）；
+- **无记录** → 启动窗口已退出（`go run` 进程随窗口关闭终止），重新执行上面的 `go run ./cmd/apiserver`。
+
+> 注意：`go run` 启动的服务**与窗口绑定**。关闭窗口或用 Ctrl+C 即停止，
+> 之后所有 HTTP 请求都会得到 `10061`。
+
 ### 方式 B：Docker（命令未验证）
 
 ```powershell
@@ -80,7 +96,9 @@ docker run -p 8080:8080 -v "${PWD}\data:/app/data" tvep
 
 ## 第三章 从零接入你自己的 Agent（Python 示例）
 
-### 3.1 读审计记录（当前唯一可用的 Python 路径）
+> **本章范围**：只演示**读取**审计记录。Python 侧无法写入审计，原因见 3.2。
+
+### 3.1 读审计记录（Python 示例）
 
 ```python
 import requests
@@ -104,17 +122,27 @@ for ev in resp.json().get("records", []):
 - `/api/v1/health` 与 `/api/v1/health?deep=1` **不需要鉴权**，适合做探活。
 - 服务默认限流：每调用方 60 次 / 60 秒，超限 `429` + `Retry-After`。
 
-### 3.2 写审计事件：现在怎么做
+### 3.2 写审计事件：当前版本仅支持 Go 插件
 
-**HTTP 面没有"写审计"接口**，因此"执行前申请凭证、执行后写审计"这一步当前只能落到 Go 插件里（第四章）。
-两种可行路径：
+**v0.2.0-alpha 的内核只接受来自 Go 插件的审计写入。** 非 Go 语言（Python / TypeScript / Java 等）
+无法通过 HTTP 写入审计事件——这一能力尚未提供。
 
-| 路径 | 做法 | 代价 |
+原因：`AuditPort.Append` 只暴露给同进程插件。HTTP 面刻意不开放写入端点，
+否则任何持有 Key 的客户端都能构造事件，哈希链虽自洽却失去可信度（可伪造行为记录）。
+
+**因此，Python 侧当前只能读、不能写：**
+
+| 能力 | Python / TS / Java | Go 插件 |
 |---|---|---|
-| 推荐 | 把动作封装成 Go 插件，插件内调 `Audit().Append(...)` | 需要一个 Go 文件 + 宿主装载（一行 `plugin.Init`） |
-| 临时 | 插件侧提供一个"薄 HTTP 包装"：插件收到请求后写审计 | 需自行开发该包装层，且**当前未提供** |
+| 读审计（records / export.csv） | ✅ 可用 | ✅ 可用 |
+| 写审计（append 事件） | ❌ **不支持** | ✅ 通过 `AuditPort.Append` |
+| 读计量用量 | ❌ 无 HTTP 端点 | ✅ 通过 `MeteringPort` |
 
-> 若你需要"任意语言直接上报审计"，这是 v2 的规划项（HTTP 写入端点 + 鉴权模型），当前无实现。
+**若你需要写入审计，当前唯一路径是把动作封装成 Go 插件**，见第四章。
+
+> 非 Go 语言的写入支持，已列入 v0.3.0 规划，敬请期待。
+> 规划中的接口需独立权限串（拟名 `audit.append`），且**不允许客户端自行指定 `Stage` / `Outcome` / `ReasonCode`**
+> ——服务端负责补全这些字段，否则等于开放伪造审计的入口。
 
 ---
 

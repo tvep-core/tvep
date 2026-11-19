@@ -204,7 +204,8 @@ go run ./cmd/kernelctl -actor agent-card-007 -tokens 5000
 
   实测输出见 [docs/e2e_test_log.txt](docs/e2e_test_log.txt) 第十五节。
 - **Python 快速接入**：示例见 [examples/client_demo.py](examples/client_demo.py)（需 `requests`）。
-  **该脚本未经验证**：验证环境的 Python 无法运行，接口本身已由上面的 PowerShell 请求验证。
+  2026-11-19 已验证：`python examples\client_demo.py` 返回 `200` 与 `status: ok`，
+  记录见 [docs/e2e_test_log.txt](docs/e2e_test_log.txt) 第十六节。
 
 ## 开发与验证
 
@@ -423,7 +424,9 @@ go run ./cmd/tamper -restore                 # 还原
 **`deny` 不是失败**，它是内核默认拒绝姿态的证明；**第二次运行累计 14 条是正常的**（每次运行追加 7 条），
 新事件序号从 #08 接续——这恰恰说明链头和序号都被正确持久化，而不是从 #01 重来。
 
-## 契约 v1：只冻结三端口
+## 契约 v1
+
+契约 v1 的方法签名与权限语义永久保持；新增能力以可选接口提供，插件通过能力位探测；破坏性语义变更另立 v2 并行，v1 继续维护。
 
 | 端口 | 方向 | 方法 | 为什么这样切 |
 |---|---|---|---|
@@ -503,7 +506,7 @@ go run ./cmd/tamper -restore                 # 还原
 | 版本 | 目标 | 状态 |
 |---|---|---|
 | **v0.2.0-alpha**（当前） | HTTP 入口、鉴权/限流/IP 封禁、CSV 导出、凭证生命周期、插件指南、本地准入门禁 | 已发布 |
-| **v0.2.x** | 补 Dockerfile 与 `examples/client_demo.py` 的第三方验证；补齐 `cmd/kernelctl` 的插件热插拔最小实现 | 进行中 |
+| **v0.2.x** | Dockerfile 待有 Docker 环境的贡献者验证（`client_demo.py` 已于 2026-11-19 验证）；补齐 `cmd/kernelctl` 的插件热插拔最小实现 | 进行中 |
 | **v0.3.0** | 契约新增 `audit.read` / `audit.append` 权限串，提供 HTTP 侧「插件代理写审计」端点（非 Go 语言可写入）；配套限流、幂等与字段白名单 | 规划中 |
 | **v0.4.0** | 审计留存期与归档、备份自动化（计划任务或服务）、`meta.count` 计数优化（当前启动为全表 O(n)） | 规划中 |
 | **v1.0** | 契约冻结（三端口稳定承诺）、多进程写入串行化（审计服务化）、跨进程插件（RPC / WASM 选型）、凭证签发与验签 | 规划中 |
