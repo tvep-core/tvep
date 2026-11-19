@@ -5,11 +5,12 @@
 #   telling newcomers to write an API that no longer exists, and every test stays green.
 #   This script fails the build when the guide and the source stop agreeing.
 #
-# WHAT IT CHECKS (4 gates):
+# WHAT IT CHECKS (5 gates):
 #   1. clean build   : go build ./... + go vet ./...
 #   2. guide tests   : go test on the packages the guide references
 #   3. closed loop   : run pluginhost on a FRESH temp db; expect exactly 3 events + chain=ok
 #   4. doc rot       : canonical literals from the source MUST also appear in the guide
+#   5. dead links    : every relative link in *.md resolves (delegated to cmd/linkcheck)
 #
 # ASCII-ONLY BY DESIGN:
 #   Windows PowerShell 5.1 decodes UTF-8-without-BOM scripts as ANSI, and a swallowed
@@ -63,17 +64,30 @@ function Invoke-Capture {
         [string[]]$ArgList
     )
     $prevEnc = [Console]::OutputEncoding
+    $prevEap = $ErrorActionPreference
     try {
         [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+        # NativeCommandError guard (2026-11-20):
+        #   The script sets $ErrorActionPreference = 'Stop' at the top. In PS 5.1 that
+        #   turns ANY stderr write from a native command into a TERMINATING error, so a
+        #   child that exits non-zero aborts the script before we can read its exit code.
+        #   `go run` always writes "exit status N" to stderr when the program it runs
+        #   exits non-zero -- that alone was enough to kill gate 5 during the reverse test.
+        #   Inside this helper we WANT the output plus the exit code, not an exception.
+        $ErrorActionPreference = 'Continue'
+
         Push-Location $WorkDir
         try {
-            $text = (& go @ArgList 2>&1) -join "`n"
+            # ToString() normalizes ErrorRecord (stderr) and string (stdout) alike.
+            $text = (& go @ArgList 2>&1 | ForEach-Object { $_.ToString() }) -join "`n"
             $code = $LASTEXITCODE
         }
         finally { Pop-Location }
     }
     finally {
         [Console]::OutputEncoding = $prevEnc
+        $ErrorActionPreference = $prevEap
     }
     return [pscustomobject]@{ Text = $text; ExitCode = $code }
 }
@@ -81,7 +95,7 @@ function Invoke-Capture {
 # ---------------------------------------------------------------------------
 # Gate 1: clean build
 # ---------------------------------------------------------------------------
-Write-Gate 'gate 1/4: build and vet'
+Write-Gate 'gate 1/5: build and vet'
 Push-Location $repoRoot
 try {
     $null = & go build ./... 2>&1
@@ -99,7 +113,7 @@ finally { Pop-Location }
 # ---------------------------------------------------------------------------
 # Gate 2: tests on the packages the guide tells people to use
 # ---------------------------------------------------------------------------
-Write-Gate 'gate 2/4: tests for guide-referenced packages'
+Write-Gate 'gate 2/5: tests for guide-referenced packages'
 Push-Location $repoRoot
 try {
     $pkgs = @(
@@ -119,7 +133,7 @@ finally { Pop-Location }
 # ---------------------------------------------------------------------------
 # Gate 3: closed loop -- fresh db => exactly 3 events, chain ok
 # ---------------------------------------------------------------------------
-Write-Gate 'gate 3/4: pluginhost closed loop on a fresh db'
+Write-Gate 'gate 3/5: pluginhost closed loop on a fresh db'
 if ($SkipRun) {
     Write-Host '  [skip] -SkipRun'
 }
@@ -178,7 +192,7 @@ else {
 # If you change any of these in the source, you MUST change the guide in the same
 # commit; this gate is what makes that rule enforceable instead of aspirational.
 # ---------------------------------------------------------------------------
-Write-Gate 'gate 4/4: guide matches source (doc rot check)'
+Write-Gate 'gate 4/5: guide matches source (doc rot check)'
 
 $sourcePath = Join-Path $repoRoot 'plugins\hello-world\plugin.go'
 if (-not (Test-Path -LiteralPath $sourcePath)) {
@@ -211,81 +225,44 @@ else {
 }
 
 # ---------------------------------------------------------------------------
-# Gate 5 (markdown dead links): DISABLED 2026-11-20, see note below.
+# Gate 5: markdown dead links (delegated to cmd/linkcheck)
+#
+# WHY: a broken relative link silently wastes a reader's time, and no test covers
+# docs. Renamed or deleted files leave links that still render as text but go nowhere.
+#
+# HOW: the check lives in cmd/linkcheck (Go). The earlier PowerShell version was
+# removed because PS 5.1 parsed "... $linkCount:" as a drive reference
+# (InvalidVariableReferenceWithDrive) and refused to parse the whole script.
+# The Go tool has its own tests and the same contract: exit 0 = clean, 1 = dead links.
 # ---------------------------------------------------------------------------
-<#
-# GATE 5 DISABLED (2026-11-20)
-# Reason: PowerShell parse error "InvalidVariableReferenceWithDrive" caused by
-# string interpolation such as "... out of $linkCount:" (the trailing colon is
-# parsed as a drive reference). Re-enable only after fixing that interpolation,
-# e.g. use $($linkCount) instead of $linkCount:
-# Dead-link checking is deferred; gates 1-4 remain active.
-Write-Gate 'gate 5/5: markdown dead links'
+Write-Gate 'gate 5/5: markdown dead links (go run ./cmd/linkcheck)'
 
-$mdFiles = New-Object System.Collections.Generic.List[string]
+$linkResult = Invoke-Capture -WorkDir $repoRoot -ArgList @('run', './cmd/linkcheck')
 
-# Root-level *.md: must use -Path (wildcard), not -LiteralPath.
-Get-ChildItem -Path (Join-Path $repoRoot '*.md') -File -ErrorAction SilentlyContinue |
-    ForEach-Object { $mdFiles.Add($_.FullName) }
-
-# Subdirectories: recursive.
-foreach ($sub in @('docs', 'plugins')) {
-    $dir = Join-Path $repoRoot $sub
-    if (Test-Path -LiteralPath $dir) {
-        Get-ChildItem -LiteralPath $dir -Recurse -Filter *.md -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notmatch '\\\.git\\' } |
-            ForEach-Object { $mdFiles.Add($_.FullName) }
-    }
+$linkLines = @()
+if ($linkResult.Text) {
+    $linkLines = @(
+        $linkResult.Text -split "`n" |
+            ForEach-Object { $_.Trim() } |
+            Where-Object { $_ -ne '' } |
+            # `go run` echoes the child exit status to stderr; it is noise, not a finding.
+            Where-Object { $_ -notmatch '^exit status \d+$' }
+    )
 }
 
-$deadLinks = New-Object System.Collections.Generic.List[string]
-$linkCount = 0
-
-foreach ($file in ($mdFiles | Sort-Object -Unique)) {
-    $lines = Get-Content -LiteralPath $file -Encoding UTF8
-    $inFence = $false
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        $line = $lines[$i]
-        if ($line -match '^\s*```') { $inFence = -not $inFence; continue }
-        if ($inFence) { continue }
-
-        # [text](target) -- target stops at the first ')' or whitespace-delimited title
-        $matches2 = [regex]::Matches($line, '\[[^\]]*\]\(\s*([^)\s]+)')
-        foreach ($m in $matches2) {
-            $target = $m.Groups[1].Value.Trim()
-            $linkCount++
-
-            if ($target -match '^(https?:|mailto:|tel:|ftp:|#)') { continue }
-            if ($target -match '^\{\{') { continue }        # template placeholders
-
-            # drop anchor / query
-            $pathPart = ($target -split '[#?]')[0]
-            if ([string]::IsNullOrWhiteSpace($pathPart)) { continue }
-
-            # percent-decoding is not attempted; report the raw target if it fails
-            $resolved = Join-Path (Split-Path -Parent $file) $pathPart
-            $resolved = [System.IO.Path]::GetFullPath($resolved)
-
-            if (-not (Test-Path -LiteralPath $resolved)) {
-                $relFile = $resolved.Substring($repoRoot.Length).TrimStart('\')
-                $srcRel = $file.Substring($repoRoot.Length).TrimStart('\')
-                $deadLinks.Add("$srcRel :$($i + 1) -> $target  (resolved: $relFile)")
-            }
-        }
-    }
+if ($linkResult.ExitCode -eq 0) {
+    $linkSummary = 'linkcheck passed'
+    if ($linkLines.Count -gt 0) { $linkSummary = $linkLines[$linkLines.Count - 1].Trim() }
+    Add-Pass $linkSummary
 }
-
-if ($linkCount -eq 0) {
-    Write-Host '  [skip] no markdown links found'
-}
-elseif ($deadLinks.Count -eq 0) {
-    Add-Pass "$linkCount relative link(s) across $($mdFiles.Count) file(s) all resolve"
+elseif ($linkResult.ExitCode -eq 1) {
+    Add-Failure 'dead links found'
+    foreach ($linkLine in $linkLines) { Write-Host ('         ' + $linkLine.Trim()) -ForegroundColor Yellow }
 }
 else {
-    Add-Failure "$($deadLinks.Count) dead link(s) out of $linkCount:"
-    foreach ($d in $deadLinks) { Write-Host "         $d" -ForegroundColor Yellow }
+    Add-Failure ('linkcheck could not run, exit code ' + $linkResult.ExitCode)
+    foreach ($linkLine in $linkLines) { Write-Host ('         ' + $linkLine.Trim()) -ForegroundColor Yellow }
 }
-#>
 
 # ---------------------------------------------------------------------------
 # Summary
@@ -300,4 +277,5 @@ Write-Host ("RESULT: FAIL -- " + $failures.Count + " problem(s):") -ForegroundCo
 foreach ($f in $failures) { Write-Host ("  - " + $f) }
 Write-Host ''
 Write-Host 'If gate 4 failed: update docs/plugin-guide.md in the SAME commit as the source change.'
+Write-Host 'If gate 5 failed: run "go run ./cmd/linkcheck" and fix the listed links.'
 exit 1
