@@ -84,8 +84,8 @@ go run ./cmd/kernelctl -verify-only -json -data data/audit.db
 
 1. 先跑 `go test -count=1 ./...`（99 个测试，约几十秒）——比读任何文档都快。
 2. 再跑 `go run ./cmd/kernelctl`，看 14+ 条审计事件如何生成与校验。
-3. 只关心"**资源如何分账**"的话，直接读 [docs/claim_map.md](claim_map.md) 与
-   [docs/decisions.md](decisions.md) 决策 3/5——**哪部分开源、哪部分闭源、为什么不碰钱**都在里面。
+3. 只关心"**资源如何分账**"的话，直接读 [docs/claim_map.md](claim_map.md)——
+   **哪部分开源、哪部分闭源、为什么不碰钱**都在里面（决策 3/5 的记录属内部材料）。
 4. 只关心"**越权如何拦截**"的话，看 `cmd/apiserver` 的鉴权/路由/限流段落，配合
    `GET /api/v1/health?deep=1` 的 `revocation_integrity` 一起读。
 5. 只关心"**插件怎么写**"的话，读 [docs/plugin-guide.md](plugin-guide.md) 01 → 06。

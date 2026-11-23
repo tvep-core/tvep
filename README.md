@@ -97,7 +97,7 @@
 
 ## 存储与演进（bbolt 单写者）
 
-审计持久化不是可选项，是架构底线（[决策 8](docs/decisions.md)）。当前实现：
+审计持久化不是可选项，是架构底线（决策 8，内部记录）。当前实现：
 
 - **存储**：`go.etcd.io/bbolt` —— 纯 Go、无 CGO、单文件（默认 `data/audit.db`，已入 `.gitignore`）；
 - **原子性**：事件本体与 `meta.last_hash` 在**同一个事务**里提交，进程崩溃后要么整条在、要么整条不在；
@@ -490,14 +490,14 @@ go run ./cmd/tamper -restore                 # 还原
 | [docs/developer-guide.md](docs/developer-guide.md) | 开发者指南：非 Go 开发者如何接入（HTTP）、Go 如何写插件、Open Core 边界（六章） |
 | [docs/architecture.md](docs/architecture.md) | 架构说明与状态边界 |
 | [docs/architecture-security.md](docs/architecture-security.md) | 安全架构与可信执行设计（信任边界、哈希链、默认拒绝、威胁模型） |
-| [docs/decisions.md](docs/decisions.md) | 关键决策（含理由与反面风险） |
+| 关键决策 | 语言 Go / 契约三端口 / Open Core / Apache-2.0 / 不碰钱——决策记录为内部材料，未随仓库公开 |
 | [docs/claim_map.md](docs/claim_map.md) | 权利要求 ↔ 代码模块映射（**权威版**） |
 | [docs/plugin-guide.md](docs/plugin-guide.md) | 插件接入指南 01–07（第三方开发者必读） |
 | [docs/ci.md](docs/ci.md) | 为什么没有云端 CI、本地门禁的限制与恢复条件 |
 | [docs/e2e_test_log.txt](docs/e2e_test_log.txt) | 端到端验证记录（真实输出，历史证据勿改） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [docs/release-notes-v0.2.0-alpha.md](docs/release-notes-v0.2.0-alpha.md) | 本版发行说明（边界与已知缺口） |
-| [AGENTS.md](AGENTS.md) | 知识库（唯一事实源） |
+| 知识库 | 项目事实源（专利状态、版本锚点、写作红线）为内部材料，未随仓库公开 |
 
 ## 路线图
 

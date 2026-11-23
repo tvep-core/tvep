@@ -122,3 +122,111 @@ func TestIsCheckable(t *testing.T) {
 		}
 	}
 }
+
+// TestStripInlineCode 验证行内代码（`...`）里的示例链接不被当成真链接。
+func TestStripInlineCode(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{"见 `[文本](相对路径)` 说明", "见  说明"},
+		{"`a` 与 `b`", " 与 "},
+		{"没有反引号 [x](y.md)", "没有反引号 [x](y.md)"},
+		{"未闭合 ` tick", "未闭合 ` tick"},
+	}
+	for _, tc := range cases {
+		if got := stripInlineCode(tc.in); got != tc.want {
+			t.Errorf("stripInlineCode(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+// TestCheckLinksIgnoresInlineCode 端到端：行内代码里的假链接不产生死链。
+func TestCheckLinksIgnoresInlineCode(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, "README.md", "格式说明：`[文本](相对路径)` 会被解析\n")
+
+	res, err := CheckLinks(root)
+	if err != nil {
+		t.Fatalf("CheckLinks: %v", err)
+	}
+	if len(res.Dead) != 0 {
+		t.Fatalf("inline code must be ignored, got %+v", res.Dead)
+	}
+	if res.Links != 0 {
+		t.Errorf("Links = %d, want 0", res.Links)
+	}
+}
+
+// TestIsTracked 覆盖"目标是否被 git 跟踪"的判定：
+// 文件精确命中、目录前缀命中、未跟踪、以及仓库根。
+func TestIsTracked(t *testing.T) {
+	tracked := map[string]struct{}{
+		"README.md":            {},
+		"docs/faq.md":          {},
+		"docs/evidence/README.md": {},
+	}
+
+	cases := []struct {
+		rel  string
+		want bool
+	}{
+		{"README.md", true},
+		{"docs/faq.md", true},
+		{"docs", true},              // 目录：其下有被跟踪文件
+		{"docs/", true},             // 尾斜杠
+		{"./docs/faq.md", true},     // 带 ./
+		{"docs/claims/x.md", false}, // 目录存在但无跟踪文件（模拟 .gitignore）
+		{"AGENTS.md", false},        // 未跟踪
+		{".", true},                 // 仓库根
+	}
+
+	for _, tc := range cases {
+		if got := IsTracked(tc.rel, tracked); got != tc.want {
+			t.Errorf("IsTracked(%q) = %v, want %v", tc.rel, got, tc.want)
+		}
+	}
+}
+
+// TestCheckLinksTrackedReportsUntracked 验证"存在但未跟踪"会被报成 untracked，
+// 而不是 silent pass —— 这是本规则存在的唯一理由。
+func TestCheckLinksTrackedReportsUntracked(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, "README.md", "见 [私有](private/secret.md)\n")
+	writeFile(t, root, "private/secret.md", "# secret\n")
+
+	// 场景一：不启用跟踪校验 —— 文件存在，应无死链
+	res, err := CheckLinks(root)
+	if err != nil {
+		t.Fatalf("CheckLinks: %v", err)
+	}
+	if len(res.Dead) != 0 {
+		t.Fatalf("existence-only should pass, got %+v", res.Dead)
+	}
+
+	// 场景二：启用跟踪校验，且只跟踪 README.md —— 应报 untracked
+	tracked := map[string]struct{}{"README.md": {}}
+	res, err = CheckLinksTracked(root, tracked)
+	if err != nil {
+		t.Fatalf("CheckLinksTracked: %v", err)
+	}
+	if len(res.Dead) != 1 {
+		t.Fatalf("want 1 untracked dead link, got %d: %+v", len(res.Dead), res.Dead)
+	}
+	if res.Dead[0].Reason != reasonUntracked {
+		t.Errorf("reason = %q, want %q", res.Dead[0].Reason, reasonUntracked)
+	}
+	if res.Untracked != 1 {
+		t.Errorf("Untracked = %d, want 1", res.Untracked)
+	}
+
+	// 场景三：把目标也跟踪 —— 应通过
+	tracked["private/secret.md"] = struct{}{}
+	res, err = CheckLinksTracked(root, tracked)
+	if err != nil {
+		t.Fatalf("CheckLinksTracked: %v", err)
+	}
+	if len(res.Dead) != 0 {
+		t.Fatalf("tracked target should pass, got %+v", res.Dead)
+	}
+}

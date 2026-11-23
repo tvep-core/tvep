@@ -51,7 +51,7 @@ go run ./cmd/kernelctl -verify-only -json -data .\data\audit.db
 ## 🚨 安全提示
 
 - **如果这是安全漏洞（认证绕过 / 伪造审计 / 越权 / 泄露凭证），请不要在这里提报！**
-  请发邮件至 **renaijiao_2026@qq.com**，见 [SECURITY.md](../../SECURITY.md)。
+  请发邮件至 **renaijiao_2026@qq.com**，见 [SECURITY.md](../SECURITY.md)。
 - 请勿在 Issue 中粘贴：明文 API Key、身份证/手机号/病历等个人信息、生产库文件。
 - 提交前请先搜索是否已有相同 Issue。
 
