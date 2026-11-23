@@ -28,6 +28,14 @@
   退出码 0/1/2 可直接用于门禁。5 个测试覆盖死链检出、围栏与外链跳过、目录目标。
   替代此前因 PowerShell 字符串插值报错而停用的脚本版实现；`check_plugin_guide.ps1` 的 gate 5 现直接调用本工具。
   → 测试覆盖 **11/11 → 12/12 包（全满贯）**，测试函数 **123 → 128**。
+- **`cmd/tvep-conformance` + `internal/checks`** —— 第三方插件认证检查 CLI（v0.1.0），当前实现 4 项：
+  - `C00` 插件库化入口：包名 ≠ `main` 且导出 `New()`（`go list` + `go doc`）；
+  - `C01` 实现 `contract.Plugin`：`go build <插件包>` + 编译期断言扫描；
+  - `C04` `Close` 幂等：在插件包内生成临时测试（假内核计数），跑完即删；
+  - `C06` 不依赖内核实现包：只对 `--plugin` 指定包跑 `go list -deps`，命中 `kernel/*` 实现包与 `plugins/*` 即 fail。
+  强制约束：`--plugin` 必填且必须恰好一个包（拒绝 `./...`）；子进程 `GOPROXY=off`/`-mod=readonly`/`GOTOOLCHAIN=local`；
+  报告 JSON 含 `plugin` 字段（原始入参）；退出码 0/1/2/3（pass / fail / 工具错误 / 待人工签署）。
+  → 测试覆盖 **12/12 → 13/13 包（全满贯）**，测试函数 **128 → 138**。
 
 ### Changed
 

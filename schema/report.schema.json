@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitee.com/shenzhen-renaijiao-network_0/tvep/schema/report.schema.json",
+  "title": "tvep-conformance report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tool",
+    "tool_version",
+    "contract_version",
+    "repo",
+    "plugin",
+    "commit",
+    "started_at",
+    "items",
+    "summary",
+    "verdict"
+  ],
+  "properties": {
+    "tool": { "const": "tvep-conformance" },
+    "tool_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "contract_version": { "const": "tvep/v0alpha1" },
+    "repo": { "type": "string", "minLength": 1 },
+    "plugin": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Raw --plugin value as passed by the caller, e.g. ./reconcile."
+    },
+    "commit": {
+      "type": "string",
+      "description": "Short git commit of the repository under test; empty when not a git checkout."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC3339 UTC timestamp of the run."
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "kind", "status", "evidence", "duration_ms"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^C[0-9]{2}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["S", "D", "M"] },
+          "status": { "enum": ["pass", "fail", "skip", "manual"] },
+          "evidence": {
+            "type": "string",
+            "description": "Command output excerpt or reason; stderr is never dropped."
+          },
+          "duration_ms": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pass", "fail", "skip", "manual"],
+      "properties": {
+        "pass": { "type": "integer", "minimum": 0 },
+        "fail": { "type": "integer", "minimum": 0 },
+        "skip": { "type": "integer", "minimum": 0 },
+        "manual": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "verdict": {
+      "enum": ["pass", "fail", "manual"],
+      "description": "fail if any item failed; manual if any item needs human sign-off; otherwise pass."
+    }
+  }
+}

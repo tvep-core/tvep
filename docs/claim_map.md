@@ -5,14 +5,16 @@
 > 其工程实现由闭源企业级插件承担，**相关插件当前处于规划阶段、尚未交付**。
 > 开源侧的实际实现范围为表中标注「部分（仅结构）」的行；标注「未实现」的行表示开源仓库无对应实现。
 
-> **依据：四件权利要求书原文（A 级），全部存档于 `docs/claims/`**
+> **依据：四件权利要求书原文（A 级）。原文存档在维护者本地 `docs/claims/`，未随本仓库公开。**
 >
 > | 案卷 | 公开号 | 权项数 | 原文存档 | 状态 |
 > |---|---|---|---|---|
-> | 母案 | CN122966377A | 11 | [claims/mother-case-claims.md](claims/mother-case-claims.md) | 已公开·实审中·**未授权** |
-> | 分案 1 | CN122578299A | 10 | [claims/division-1-claims.md](claims/division-1-claims.md) | 已公开·实审中·**未授权** |
-> | 分案 2 | CN122573600A | 10 | [claims/claims_case2.md](claims/claims_case2.md) | 已公开·实审中·**未授权** |
-> | 分案 3 | CN123049671A | 10 | [claims/claims_case3.md](claims/claims_case3.md) | 已公开·实审中·**未授权** |
+> | 母案 | CN122966377A | 11 | `docs/claims/mother-case-claims.md`（本地） | 已公开·实审中·**未授权** |
+> | 分案 1 | CN122578299A | 10 | `docs/claims/division-1-claims.md`（本地） | 已公开·实审中·**未授权** |
+> | 分案 2 | CN122573600A | 10 | `docs/claims/claims_case2.md`（本地） | 已公开·实审中·**未授权** |
+> | 分案 3 | CN123049671A | 10 | `docs/claims/claims_case3.md`（本地） | 已公开·实审中·**未授权** |
+>
+> 需要核对原文时，可凭公开号在国家知识产权局公开系统检索（**公开文本与本地存档同源**）。
 >
 > **本表是唯一映射事实源**；旧版 `docs/patent-claim-map.md`（v3.1）已于 2026-11-14 删除，历史版本见 git 记录。
 
