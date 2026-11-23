@@ -494,6 +494,7 @@ go run ./cmd/tamper -restore                 # 还原
 | [docs/claim_map.md](docs/claim_map.md) | 权利要求 ↔ 代码模块映射（**权威版**） |
 | [docs/plugin-guide.md](docs/plugin-guide.md) | 插件接入指南 01–07（第三方开发者必读） |
 | [docs/ci.md](docs/ci.md) | 为什么没有云端 CI、本地门禁的限制与恢复条件 |
+| [cmd/tvep-conformance](cmd/tvep-conformance/README.md) | 插件认证自测工具（20 项检查，当前已实现 4 项） |
 | [docs/e2e_test_log.txt](docs/e2e_test_log.txt) | 端到端验证记录（真实输出，历史证据勿改） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [docs/release-notes-v0.2.0-alpha.md](docs/release-notes-v0.2.0-alpha.md) | 本版发行说明（边界与已知缺口） |
