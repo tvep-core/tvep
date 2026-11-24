@@ -38,7 +38,7 @@
 ## Q2：审计库是单文件，多节点怎么办？
 
 **短答：** 当前是**单写者**模型，我们**明确不做**多节点并发写同一个文件；
-演进路径见 README「[单写者模式的演进计划](https://gitee.com/shenzhen-renaijiao-network_0/tvep#存储与演进bbolt-单写者)」。
+限制与改造方向见 README「[单写者模式的限制](https://gitee.com/shenzhen-renaijiao-network_0/tvep#存储与演进bbolt-单写者)」。
 
 **现状（已验证的部分）：**
 
