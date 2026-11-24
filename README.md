@@ -463,6 +463,12 @@ go run ./cmd/tamper -restore                 # 还原
 | 分案 2 | 数据资产的收益分账方法、设备及可读存储介质 | 202610938496.X | CN122573600A |
 | 分案 3 | 基于硬件信任根的智能体可信锚定与决策归属追溯方法以及系统 | 202611190983.9 | CN123049671A |
 
+## 专利与实现状态
+
+公司已提交四件发明专利申请，均已公开并进入实质审查，**尚未获得授权**。
+四件申请的技术特征与开源实现的映射关系属内部材料，不随仓库公开。
+开源版本为 v0.2.0-alpha 技术预览，不构成对专利实施的承诺，也未覆盖全部权利要求。
+
 ## 合规红线
 
 - **词元（Token）**仅为 AI 服务计费计量单位，不得证券化、代币化、公开交易变现。
@@ -491,7 +497,6 @@ go run ./cmd/tamper -restore                 # 还原
 | [docs/architecture.md](docs/architecture.md) | 架构说明与状态边界 |
 | [docs/architecture-security.md](docs/architecture-security.md) | 安全架构与可信执行设计（信任边界、哈希链、默认拒绝、威胁模型） |
 | 关键决策 | 语言 Go / 契约三端口 / Open Core / Apache-2.0 / 不碰钱——决策记录为内部材料，未随仓库公开 |
-| [docs/claim_map.md](docs/claim_map.md) | 权利要求 ↔ 代码模块映射（**权威版**） |
 | [docs/plugin-guide.md](docs/plugin-guide.md) | 插件接入指南 01–07（第三方开发者必读） |
 | [docs/ci.md](docs/ci.md) | 为什么没有云端 CI、本地门禁的限制与恢复条件 |
 | [cmd/tvep-conformance](cmd/tvep-conformance/README.md) | 插件认证自测工具（20 项检查，当前已实现 4 项） |

@@ -4,7 +4,6 @@
 |---|---|---|
 | [faq.md](faq.md) | FAQ：测试覆盖 / 单写者与多节点 / 为什么做结算层（区分已实现与未实现） | **已生成** |
 | [architecture.md](architecture.md) | 微内核 + 插件架构说明与状态边界 | 骨架阶段 |
-| [claim_map.md](claim_map.md) | 权利要求 ↔ 代码模块映射（唯一映射事实源） | **已生效** |
 | [e2e_test_log.txt](e2e_test_log.txt) | 端到端验证记录（含第 0~7 环节终端原文，累计 14 条事件） | **已通过 (2026-11-05)** |
 | [../cmd/kernelctl/main.go](../cmd/kernelctl/main.go) | 内核端到端入口（第 0~7 环节，含 `-verify-only`） | **已跑通 (本地验证)** |
 | [../kernel/README.md](../kernel/README.md) | 内核包与契约对应关系 | 骨架阶段 |
