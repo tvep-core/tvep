@@ -178,7 +178,7 @@ func TestInstructionHasNoMoneyFields(t *testing.T) {
 	for i := 0; i < typ.NumField(); i++ {
 		name := typ.Field(i).Name
 		if forbidden[name] {
-			t.Fatalf("凭证结构出现了资金相关字段 %q —— 内核不得持有资金或发起划拨（决策 5）", name)
+			t.Fatalf("凭证结构出现了资金相关字段 %q —— 内核不得持有资金或发起划拨", name)
 		}
 	}
 
@@ -186,7 +186,7 @@ func TestInstructionHasNoMoneyFields(t *testing.T) {
 	for i := 0; i < lineTyp.NumField(); i++ {
 		name := lineTyp.Field(i).Name
 		if forbidden[name] {
-			t.Fatalf("分配行出现了资金相关字段 %q（决策 5）", name)
+			t.Fatalf("分配行出现了资金相关字段 %q", name)
 		}
 	}
 }

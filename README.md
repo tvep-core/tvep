@@ -97,7 +97,7 @@
 
 ## 存储与演进（bbolt 单写者）
 
-审计持久化不是可选项，是架构底线（决策 8，内部记录）。当前实现：
+审计持久化不是可选项，是架构底线。当前实现：
 
 - **存储**：`go.etcd.io/bbolt` —— 纯 Go、无 CGO、单文件（默认 `data/audit.db`，已入 `.gitignore`）；
 - **原子性**：事件本体与 `meta.last_hash` 在**同一个事务**里提交，进程崩溃后要么整条在、要么整条不在；
@@ -288,7 +288,7 @@ Invoke-RestMethod "http://127.0.0.1:8080/api/v1/health?deep=1" | ConvertTo-Json 
   直接调 `kernel/policy` 会永远 403。等 v2 冻结该权限后，替换点收敛在 `service.allowed()` 一处。
 - **限流**：严格滑动窗口，每调用方 **60 次 / 60 秒**（`-rate-per-min` 可调），超限 `429`。
   任意 60 秒内第 61 次必拒，与请求快慢无关——不用令牌桶，因为"瞬时 60 + 每秒补 1"在慢速压测下
-  会表现为"全部通过"（详见 `docs/decisions.md` 决策 11 的修正记录）。
+  会表现为"全部通过"（该行为由 `cmd/apiserver` 的限流测试固定）。
 - 审计策略：**401 只计数**（防刷库）、**403 写一条摘要事件**（调用方 + 路由 + 理由，不含请求体）、
   **429 只计数 + 每秒最多一条告警**（限流不能成为新的日志放大面）。
 - **IP 级 401 洪泛防护**：同一来源 IP 每 60 秒失败 **10 次**即封禁 **60 秒**（`-auth-fail-per-min` /
@@ -391,7 +391,7 @@ go run ./cmd/tamper -restore                 # 还原
    真正抗伪造需要签名或外部锚定，目前没有。
 3. **多副本吊销不同步。** 每个副本只在启动时读取一次吊销列表，运行期不感知其他副本的新增吊销。
 4. **内核 `identity.Registry` 没有吊销能力。** 吊销发生在 HTTP 层 `keyStore`；
-   给内核加 `Revoke` 属于契约变更，尚未拍板。
+   给内核加 `Revoke` 属于契约变更，尚未实施。
 
 **生产环境部署边界：**
 
@@ -454,7 +454,7 @@ go run ./cmd/tamper -restore                 # 还原
 
 ## 知识产权声明
 
-本项目相关技术已提交四件发明专利申请，目前均已公开。公开号如下，可供即时核验：
+本项目相关技术已提交四件发明专利申请，均已公开并进入实质审查，尚未获得授权。公开号如下，可供即时核验：
 
 | 案卷 | 专利全称 | 申请号 | 公开号 |
 |---|---|---|---|
@@ -462,12 +462,6 @@ go run ./cmd/tamper -restore                 # 还原
 | 分案 1 | 智能体的安全执行方法、计算机设备及可读存储介质 | 202610938495.5 | CN122578299A |
 | 分案 2 | 数据资产的收益分账方法、设备及可读存储介质 | 202610938496.X | CN122573600A |
 | 分案 3 | 基于硬件信任根的智能体可信锚定与决策归属追溯方法以及系统 | 202611190983.9 | CN123049671A |
-
-## 专利与实现状态
-
-公司已提交四件发明专利申请，均已公开并进入实质审查，**尚未获得授权**。
-四件申请的技术特征与开源实现的映射关系属内部材料，不随仓库公开。
-开源版本为 v0.2.0-alpha 技术预览，不构成对专利实施的承诺，也未覆盖全部权利要求。
 
 ## 合规红线
 
@@ -496,14 +490,13 @@ go run ./cmd/tamper -restore                 # 还原
 | [docs/developer-guide.md](docs/developer-guide.md) | 开发者指南：非 Go 开发者如何接入（HTTP）、Go 如何写插件、Open Core 边界（六章） |
 | [docs/architecture.md](docs/architecture.md) | 架构说明与状态边界 |
 | [docs/architecture-security.md](docs/architecture-security.md) | 安全架构与可信执行设计（信任边界、哈希链、默认拒绝、威胁模型） |
-| 关键决策 | 语言 Go / 契约三端口 / Open Core / Apache-2.0 / 不碰钱——决策记录为内部材料，未随仓库公开 |
+| 关键决策 | 语言 Go / 契约三端口 / Open Core / Apache-2.0 / 不碰钱 |
 | [docs/plugin-guide.md](docs/plugin-guide.md) | 插件接入指南 01–07（第三方开发者必读） |
 | [docs/ci.md](docs/ci.md) | 为什么没有云端 CI、本地门禁的限制与恢复条件 |
 | [cmd/tvep-conformance](cmd/tvep-conformance/README.md) | 插件认证自测工具（20 项检查，当前已实现 4 项） |
 | [docs/e2e_test_log.txt](docs/e2e_test_log.txt) | 端到端验证记录（真实输出，历史证据勿改） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [docs/release-notes-v0.2.0-alpha.md](docs/release-notes-v0.2.0-alpha.md) | 本版发行说明（边界与已知缺口） |
-| 知识库 | 项目事实源（专利状态、版本锚点、写作红线）为内部材料，未随仓库公开 |
 
 ## 路线图
 

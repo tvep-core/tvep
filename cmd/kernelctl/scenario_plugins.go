@@ -2,7 +2,7 @@ package main
 
 // 模拟业务插件。全部是[演示用]实现，不进入 kernel/ 与 plugins/ 的正式代码路径。
 //
-// 放置位置：不进入 plugins/。契约 v1 只冻结三个端口（见决策 2），未定义"业务插件被内核调用"
+// 放置位置：不进入 plugins/。契约 v1 只冻结三个端口，未定义"业务插件被内核调用"
 // 这一扩展点；若要移入 plugins/，需先定义 v2 扩展点。置于演示目录可避免误解契约能力范围。
 
 import (
@@ -157,7 +157,7 @@ type riskResult struct {
 
 type riskPlugin struct{}
 
-// Evaluate 是运行态风控的最小模拟：真实风控属闭源商业插件（决策 3），内核只保留裁决点。
+// Evaluate 是运行态风控的最小模拟：真实风控属闭源商业插件，内核只保留裁决点。
 func (p *riskPlugin) Evaluate(orderID string, physicalPhase string) riskResult {
 	if physicalPhase == "" {
 		return riskResult{Allowed: false, Reason: "缺少物理域阶段标识"}
@@ -191,7 +191,7 @@ type transferInstruction struct {
 type bankGatewayPlugin struct{}
 
 // SubmitTransfer 只把指令归档并返回受理回执。
-// 决策 5：内核不持有资金、不执行划拨；真实划拨由持牌金融机构/银行完成。
+// 边界：内核不持有资金、不执行划拨；真实划拨由持牌金融机构/银行完成。
 func (p *bankGatewayPlugin) SubmitTransfer(in transferInstruction) (map[string]string, error) {
 	if in.Amount <= 0 {
 		return nil, fmt.Errorf("划拨金额非法：%d", in.Amount)

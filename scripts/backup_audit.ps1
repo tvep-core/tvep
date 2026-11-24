@@ -26,7 +26,7 @@
          "how many events existed at backup time, and whether the copy was modified".
 
     Scope: single-node MVP. Multi-writer scenarios require an audit service
-    (see docs/decisions.md decision 8 and README evolution plan).
+    (see the roadmap section in README).
     Do not run this concurrently on a shared network drive.
 
 .PARAMETER DataPath

@@ -261,7 +261,7 @@ func scenarioThree(ctx context.Context, k *mockKernel, a *assertionCounter) erro
 			taxBeforeSplit = false
 		}
 
-		// 插件：银行网关只受理指令，不执行划拨（决策 5）
+		// 插件：银行网关只受理指令，不执行划拨
 		receipt, err := bank.SubmitTransfer(transferInstruction{
 			OrderID:   orderID,
 			From:      "did:tvep:car-operator",

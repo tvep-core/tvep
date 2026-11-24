@@ -47,7 +47,7 @@ var (
 //   - 独立文件被误删 = 所有被吊销的 Key 集体复活，是运维炸弹；
 //   - 与审计事件同库后，吊销记录可以和 http.key.revoke 事件一起被备份、被同一套流程保护；
 //   - 后续可把吊销摘要写入审计事件，使吊销列表获得"可校验"的性质
-//     （当前仍未上哈希链，见 docs/decisions.md）。
+//     （当前仍未上哈希链）。
 type Revocation struct {
 	KeyHash   string    `json:"key_hash"`
 	Actor     string    `json:"actor,omitempty"`
@@ -117,7 +117,7 @@ type RevocationReport struct {
 // 而锚点事件没变；③ 有人绕过接口直接往桶里塞一条没有锚点的吊销记录。
 // 不能发现什么：有人把**整条链**连同吊销记录一起重写（那需要重算全链哈希，
 // 但 ChainHash 是公开算法——所以本机制防的是"局部篡改"，不是"伪造历史"。
-// 真正抗伪造需要签名或外部锚定，见 docs/decisions.md）。
+// 真正抗伪造需要签名或外部锚定，目前尚未实现）。
 func (s *Store) VerifyRevocations() (RevocationReport, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
