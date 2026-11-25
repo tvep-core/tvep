@@ -526,5 +526,4 @@ go run ./cmd/tamper -restore                 # 还原
 
 ## 许可证
 
-[Apache-2.0](LICENSE)。选它为了生态事实标准与政企合规信任，不靠开源代码收授权费；
-利润来自企业级闭源管控插件与集采。
+Apache-2.0，全文见 [LICENSE](LICENSE)。
