@@ -1,4 +1,6 @@
 > **状态**：v0.2.0-alpha（技术预览，非生产可用）——使用边界与安全要求见文末「安全与生产使用边界」。
+>
+> 版本口径：「第二代架构」指 Go 微内核重写（第一代为 Python 原型）；「v0.2.0-alpha」是软件版本；「Apache-2.0」是许可证版本。
 
 > **English**: TVEP is an open-source microkernel protocol for Agent security, trustworthy metering, and settlement.
 
@@ -504,7 +506,7 @@ go run ./cmd/tamper -restore                 # 还原
 
 ## 路线图
 
-> 版本口径：`0.x` 为 alpha 迭代期（允许破坏性变更）；`v1.0` 对应契约冻结与生产可用。
+> 版本号约定：`0.x` 为 alpha 迭代期（允许破坏性变更）；`v1.0` 对应契约冻结与生产可用。
 
 | 版本 | 目标 | 状态 |
 |---|---|---|
