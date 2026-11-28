@@ -9,6 +9,7 @@
 | [../kernel/README.md](../kernel/README.md) | 内核包与契约对应关系 | 骨架阶段 |
 | [../kernel/plugin_contract/contract.go](../kernel/plugin_contract/contract.go) | 契约定义（代码即事实） | **已通过编译** |
 | [../plugins/README.md](../plugins/README.md) | 商业插件已移出的说明 | **已生效** |
+| [rfc/rfc-002-consumption-token-kind.md](rfc/rfc-002-consumption-token-kind.md) | RFC-002：Consumption 需要表达 token 类型（附 2026-11-27 真实账单复算数据） | 草案 |
 
 ## 文档编写规范
 
