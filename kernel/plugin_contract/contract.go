@@ -153,7 +153,7 @@ const (
 	StagePlugin     AuditStage = "plugin"
 )
 
-// AuditEvent 是一条不可篡改锚定的审计事件。
+// AuditEvent 是一条可检测篡改的锚定审计事件。
 type AuditEvent struct {
 	ID         string
 	At         time.Time
