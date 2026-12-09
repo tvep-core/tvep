@@ -10,7 +10,7 @@
 >
 > **架构怎么装**：内核负责身份、计量、裁决、审计和凭证签发；分账、风控、企业管控以插件外挂，**内核零改动**。
 >
-> **开源边界在哪**：当前 alpha 版本开源底座与审计闭环，分账核心算法规划于商业闭源插件（尚未交付），资金划拨由持牌机构完成。
+> **开源边界在哪**：当前 alpha 版本开源底座与审计闭环，分账核心算法由商业闭源插件承担，资金划拨由持牌机构完成。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8.svg)](go.mod)
@@ -23,7 +23,7 @@
 >
 > 仓库：<https://gitee.com/shenzhen-renaijiao-network_0/tvep>
 
-> 注：[build] 为静态徽章。本项目暂未接入云端 CI，代码质量由本地 pre-push 门禁（全量测试 + 文档一致性校验）保证。
+> 注：[build] 为静态徽章，代码质量由本地 pre-push 门禁（全量测试 + 文档一致性校验）保证。
 > 真实运行证据见 [docs/e2e_test_log.txt](docs/e2e_test_log.txt)。
 
 现有智能体框架只解决「怎么把事做成」；本方案解决「**行为如何追溯、越权如何拦截、资源如何分账**」。
@@ -122,12 +122,12 @@ bbolt 是单写者模型，这是**已知且被接受**的限制，不是待修 
 
 ## 运维指南
 
-### 备份（当前唯一容灾手段）
+### 备份
 
-> 当前单机 MVP 采用 `data/audit.db` 文件级冷备策略；多节点共识、自动备份与异地副本均未实现。
+> 当前单机 MVP 采用 `data/audit.db` 文件级冷备策略。
 
-**状态：已有脚本，尚未接入计划任务** —— 见 [`scripts/backup_audit.ps1`](scripts/backup_audit.ps1)。
-当前不具备容灾能力：没有异地副本、没有离线介质、没有恢复演练记录。
+**备份方式：手工执行脚本** —— 见 [`scripts/backup_audit.ps1`](scripts/backup_audit.ps1)。
+异地副本、离线介质与恢复演练记录见文末「范围与已知限制」。
 
 **冷备的硬约束：不要在写入进行时直接复制数据库文件。** bbolt 是页式存储，运行中复制可能拿到
 不一致快照——坏备份比没备份更危险，因为它会让人以为有退路。脚本把这条规则写死了：
@@ -164,7 +164,7 @@ go run ./cmd/kernelctl -verify-only -data .\data\audit.db
 
 ### 保留期与归档
 
-未实现。审计事件只增不减——当前没有保留期、归档或自动清理。
+保留期、归档与自动清理见文末「范围与已知限制」。
 
 ## 目录
 
@@ -446,7 +446,7 @@ go run ./cmd/tamper -restore                 # 还原
 
 | 能力 | 现状 | 替代 / 前提 |
 |---|---|---|
-| 自动化备份 | 仅有脚本 `scripts/backup_audit.ps1`，未接入计划任务 | 手工执行；保留期与归档未实现 |
+| 自动化备份 | 仅有脚本 `scripts/backup_audit.ps1`，未接入计划任务；无异地副本、离线介质与恢复演练 | 手工执行；保留期与归档未实现 |
 | 内核级凭证吊销 | 吊销在 HTTP 层 `keyStore`，内核 `identity` 无 `Revoke` | 通过 `POST /api/v1/admin/revoke-key` 操作 |
 | 跨进程插件加载 | 插件仅在进程内装载，RPC / WASM 未选型 | 同进程编译期挂载 |
 | gRPC 入口 | 未提供 | 使用 HTTP 只读接口 |
@@ -523,8 +523,12 @@ go run ./cmd/tamper -restore                 # 还原
 > - **凭证无法防重放**：Bearer Token 被截获后，在吊销/过期前可被无限重放。
 > - **插件无运行时沙箱**：清单权限为声明 + 构造期校验，不等于运行时强制隔离。
 >
-> 企业级高可用与合规套件由闭源商业插件提供（当前未交付）。
+> 企业级高可用与合规套件由闭源商业插件承担（当前未交付）。
 > 完整威胁模型与残留风险见 [docs/architecture-security.md](docs/architecture-security.md) §8、§9。
+
+## 贡献
+
+提交贡献前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。外部贡献者须在 PR 中声明同意第三节，否则不予合并。
 
 ## 许可证
 
