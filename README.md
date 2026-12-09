@@ -523,7 +523,7 @@ go run ./cmd/tamper -restore                 # 还原
 > - **凭证无法防重放**：Bearer Token 被截获后，在吊销/过期前可被无限重放。
 > - **插件无运行时沙箱**：清单权限为声明 + 构造期校验，不等于运行时强制隔离。
 >
-> 企业级高可用与合规套件由闭源商业插件承担（当前未交付）。
+> 企业级高可用与合规能力由闭源商业插件提供。
 > 完整威胁模型与残留风险见 [docs/architecture-security.md](docs/architecture-security.md) §8、§9。
 
 ## 贡献
