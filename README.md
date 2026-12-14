@@ -41,6 +41,27 @@
   审计闭环、代码与文档一致性；任一失败即中止推送（可被 `--no-verify` 绕过，见 [docs/ci.md](docs/ci.md)）。
 - **商业模式**：开源核心协议（Apache-2.0），**商业版插件将在后续版本提供**。
 
+## 5 分钟跑起来
+
+前提：Go 1.25+。不需要模型权重、不需要 API Key、不需要云服务。
+
+```bash
+# 1. 拉取内核模块
+go get gitee.com/shenzhen-renaijiao-network_0/tvep@v0.2.0-alpha
+
+# 2. 跑一个完整示例：预算熔断 + 审计链
+git clone --depth 1 https://gitee.com/shenzhen-renaijiao-network_0/tvep-finops-guard-demo.git
+cd tvep-finops-guard-demo
+go run ./cmd/demo
+
+# 3. 装 CLI（可选）
+go install gitee.com/shenzhen-renaijiao-network_0/tvep/cmd/kernelctl@v0.2.0-alpha
+```
+
+第 2 步会看到：3 次放行、1 次拒绝、`mock calls=3`、`审计链校验：通过（3 条事件）`。
+
+以上三条命令已于 2026-12-14 在全新目录验证通过。
+
 ---
 
 ## 社区治理规范
