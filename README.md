@@ -42,7 +42,7 @@
 - **商业模式**：开源核心协议（Apache-2.0），**商业版插件将在后续版本提供**。
 
 ## 5 分钟跑起来
-
+不想装 Go？Windows 用户可从 [Releases](https://gitee.com/shenzhen-renaijiao-network_0/tvep/releases) 下载 `kernelctl-windows-amd64.exe` 直接运行，Linux 同理；校验值见发行版的 `SHA256SUMS.txt`。
 前提：Go 1.25+。不需要模型权重、不需要 API Key、不需要云服务。
 
 ```bash
