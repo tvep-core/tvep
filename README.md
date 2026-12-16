@@ -554,3 +554,5 @@ go run ./cmd/tamper -restore                 # 还原
 ## 许可证
 
 Apache-2.0，全文见 [LICENSE](LICENSE)。
+
+第三方依赖的许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
