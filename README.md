@@ -23,6 +23,10 @@
 >
 > 仓库：<https://gitee.com/shenzhen-renaijiao-network_0/tvep>
 
+> **主仓库（canonical）**：[Gitee](https://gitee.com/shenzhen-renaijiao-network_0/tvep) —— 所有改动在此提交。
+> **只读镜像**：鲸智社区 · GitHub
+> 镜像不接受直接修改；Issue 与 PR 请回主仓库提出。
+
 > 注：[build] 为静态徽章，代码质量由本地 pre-push 门禁（全量测试 + 文档一致性校验）保证。
 > 真实运行证据见 [docs/e2e_test_log.txt](docs/e2e_test_log.txt)。
 
